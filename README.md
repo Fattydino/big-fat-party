@@ -2,6 +2,8 @@
 
 A party board game for hungry people. Roll the dice, waddle round the island, answer the questions, win the sumo, and get to the Mega Feast before your cousins do.
 
+**[Play it here](https://fattydino.github.io/big-fat-party/)**
+
 It runs in any modern web browser: iPhone, iPad, Mac, Windows, Android. Nothing to install.
 
 ## How to play together
@@ -23,6 +25,8 @@ You can also play on your own against the computer, with a difficulty slider fro
 ## Putting it online
 
 It is a plain website: no build step and no server to look after. On GitHub, go to **Settings → Pages**, choose **Deploy from a branch**, pick `main` and `/ (root)`, and press **Save**.
+
+After changing anything, run `node tools/stamp.js` before you upload. It puts a new version number on the files, so nobody is left playing an old copy.
 
 Players' devices talk to each other directly. The host's device runs the game, so the host should keep the page open. If a device can't connect directly, the game passes encrypted messages through a public relay instead.
 

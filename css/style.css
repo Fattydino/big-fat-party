@@ -176,6 +176,7 @@ body.mini-over #dock { z-index: 36; } body.mini-over #ban { z-index: 36; opacity
 @media (min-width: 1000px) and (min-height: 541px) { .lob { left: auto; right: calc(22px + var(--r)); bottom: 50%; transform: translateY(50%); width: 460px; max-height: calc(100% - 120px); overflow-y: auto; } .codebox { left: calc(22px + var(--l)); top: calc(20px + var(--t)); } .home { max-width: 500px; bottom: calc(28px + var(--b)); } .logo { top: calc(3.5vh + var(--t)); font-size: min(9vw, 12.2vh); } #dock { max-width: 880px; } }
 /* computers and tablets on their side: the panel sits on the right, the fatties get the rest */
 @media (min-width: 1000px) and (min-height: 541px) and (min-aspect-ratio: 5/4) {
+  .logo { right: calc(470px + 5vw + var(--r)); top: calc(3.5vh + var(--t)); font-size: min(7.6vw, 13vh, 150px); } .home { left: auto; right: calc(4.5vw + var(--r)); bottom: 50%; transform: translateY(50%); width: 460px; margin: 0; }
   #dock { left: auto; right: calc(26px + var(--r)); width: min(43vw, 610px); max-width: none; bottom: auto; top: calc(50% + 36px); transform: translateY(-50%); } #dock.lone { top: auto; bottom: calc(24px + var(--b)); transform: none; width: auto; }
   #ban { right: calc(min(43vw, 610px) + 36px + var(--r)); } #ban.full { right: calc(10px + var(--r)); } #ban.low { bottom: calc(24px + var(--b)); }
   #emo { right: auto; left: calc(20px + var(--l)); bottom: calc(24px + var(--lift, 0px) + var(--b)); flex-direction: row; }

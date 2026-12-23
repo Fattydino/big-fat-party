@@ -163,10 +163,11 @@ const Bank = (() => {
   }
   const OTN = { 9: 'General Knowledge', 10: 'Entertainment: Books', 11: 'Entertainment: Film', 12: 'Entertainment: Music', 14: 'Entertainment: Television', 15: 'Entertainment: Video Games', 17: 'Science & Nature', 18: 'Science: Computers', 13: 'Entertainment: Musicals & Theatres', 16: 'Entertainment: Board Games', 24: 'Politics', 25: 'Art', 26: 'Celebrities', 20: 'Mythology', 21: 'Sports', 22: 'Geography', 23: 'History', 27: 'Animals', 28: 'Vehicles', 29: 'Entertainment: Comics', 19: 'Science: Mathematics', 30: 'Science: Gadgets', 32: 'Entertainment: Cartoon & Animations' };
 
+  const V = typeof document !== 'undefined' && document.currentScript ? (/\?.*$/.exec(document.currentScript.src) || [''])[0] : '';   // the version on this file, passed on to the ones it loads
   const FILES = ['world', 'screen', 'music', 'past', 'nature', 'plate', 'play', 'words', 'mixed', 'otdb', 'more'];
   // Only the host needs the questions, so they are fetched when somebody hosts or plays solo.
-  function load(base = 'js/content/') { if (inited) return inited; return inited = Promise.all(FILES.map(f => new Promise(res => { const s = document.createElement('script'); s.src = base + f + '.js'; s.async = false; s.onload = () => res(1); s.onerror = () => res(0); document.head.appendChild(s); }))).then(a => { if (!items.length) { inited = false; throw new Error('no questions'); } return a; }); }
+  function load(base = 'js/content/') { if (inited) return inited; return inited = Promise.all(FILES.map(f => new Promise(res => { const s = document.createElement('script'); s.src = base + f + '.js' + V; s.async = false; s.onload = () => res(1); s.onerror = () => res(0); document.head.appendChild(s); }))).then(a => { if (!items.length) { inited = false; throw new Error('no questions'); } return a; }); }
 
-  return { TOPICS, byId, lines, truths, table, most, set, gen, guess, draw, guessQ, topics, count, load, live, begin, merge, memory, remember, season, FILES, get size() { return items.length; }, get guesses() { return guesses.length; }, _: { items, guesses, hash, norm, addLive, seen: () => seen } };
+  return { TOPICS, byId, lines, truths, table, most, set, gen, guess, draw, guessQ, topics, count, load, live, begin, merge, memory, remember, season, FILES, V, get size() { return items.length; }, get guesses() { return guesses.length; }, _: { items, guesses, hash, norm, addLive, seen: () => seen } };
 })();
 if (typeof module !== 'undefined') module.exports = Bank;

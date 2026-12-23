@@ -127,7 +127,7 @@
   const ROWS = ['qwertyuiop', 'asdfghjkl', '<zxcvbnm>'], KEYS = []; ROWS.forEach((row, j) => { const n = row.length, w = 33.6; [...row].forEach((c, i) => { let x = 180 + (i - (n - 1) / 2) * 35.4 - w / 2, ww = w; if (j === 2) { x = 180 + (i - 4) * 35.4 - w / 2; if (c === '<') { x -= 17; ww = w + 15; } if (c === '>') { ww = w + 15; } } KEYS.push({ c, x, y: 356 + j * 58, w: ww, h: 50 }); }); });
   G.words = {
     food: ['forkknife', 'sweets', 'cookie'], faces: ['idle', 'eat', 'sad'],
-    load() { if (!window.Dict) { const s = document.createElement('script'); s.src = 'js/content/dict.js'; s.onload = () => Dict.words(); document.head.appendChild(s); } else Dict.words(); },
+    load() { if (!window.Dict) { const s = document.createElement('script'); s.src = 'js/content/dict.js' + Bank.V; s.onload = () => Dict.words(); document.head.appendChild(s); } else Dict.words(); },
     back(g) { sky(g, ['#ffd98a', '#ffb45c', '#ff8f4a']); rays(g, 180, 120, 'rgba(255,255,255,.17)', 18, .1); g.fillStyle = '#7a3a1e'; g.fillRect(-10, 340, 380, 220); g.fillStyle = '#8f4826'; for (let i = 0; i < 5; i++) g.fillRect(-10, 350 + i * 40, 380, 30); g.fillStyle = INK; g.fillRect(-10, 337, 380, 5); },
     make(m) {
       const r = m.r, D = window.Dict, S = { w: '', n: 0, used: new Set(), frag: '', shake: 0, mood: 'idle', mt: 0, press: {}, last: '', born: 0, t: 0, frags: [] }; if (D) { const a = r.shuffle(D.easy), b = r.shuffle(D.mid); for (let i = 0; i < 60; i++) S.frags.push((i % 3 === 2 || i > 14 ? b : a)[i % Math.min(a.length, b.length)]); } else S.frags = ['ing', 'er', 'st', 'an', 'ea', 'ch', 'in', 'at', 'on', 're', 'le', 'ar', 'th', 'or', 'it'];
