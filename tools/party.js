@@ -1,6 +1,7 @@
 // Several people on several devices join one room and play. Needs a matchmaking server and a relay on this machine.
 // usage: NODE_PATH=<folder with peer, aedes, ws> node tools/party.js <tag> <direct|relay|both|real> <test> [speed]
 // real uses the public matchmaking server, just like the finished website.
+// SITE=https://... plays on a website that is already online instead of the files in this folder (use it with real).
 const path = require('path'), http = require('http'), { open, serve } = require('./play.js'), { fast, robot } = require('./robot.js');
 const [, , tag = 'pt', road = 'direct', test = 'basic', K = 1] = process.argv, SHOTS = process.env.SHOTS;
 const { chromium } = require('playwright');
