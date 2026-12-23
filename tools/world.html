@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset="utf-8"><title>world</title><style>body{margin:0;overflow:hidden}
+@font-face{font-family:Chango;src:url(../vendor/chango.woff2)}@font-face{font-family:'Titan One';src:url(../vendor/titan.woff2)}</style>
+<script src="../vendor/three.min.js"></script><script src="../js/util.js"></script><script src="../js/gfx/geo.js"></script><script src="../js/gfx/look.js"></script><script src="../js/gfx/food.js"></script><script src="../js/gfx/people.js"></script><script src="../js/gfx/sprites.js"></script><script src="../js/gfx/world.js"></script>
+<script>
+window.show=async function({n=60,seed=5,zones=['meadow','beach','volcano','candy','xmas'],sky='day',at=0,w=innerWidth,h=innerHeight,cam=null,look=null,fov=null,people=[]}){
+ await document.fonts.load("20px Chango");await document.fonts.load("20px 'Titan One'");
+ document.body.innerHTML='';const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(w,h);document.body.append(r.domElement);
+ r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;Sprites.setup(r);
+ const t0=performance.now();const L=World.layout(n,seed,zones,sky);const types=['quiz','card','feast','boost','duel','slip','mini','wheel','risk','quiz','loo'];L.types=L.pts.map((_,i)=>i===0?'start':i===n?'finish':types[(i*7)%types.length]);
+ const W=World.build(L);console.log('build',Math.round(performance.now()-t0),'ms');
+ const sc=new THREE.Scene();sc.environment=Look.env(r);sc.environmentIntensity=.5;const S=W.sky;const li=Look.lights(sc,{sky:S.sky,ground:S.ground,sun:S.sun,power:S.power,hemi:S.hemi});sc.fog=new THREE.Fog(S.fog,34,130);sc.add(W.group);
+ const p=new THREE.Vector3(...L.pts[at]);const c=new THREE.PerspectiveCamera(fov||(w<h?58:42),w/h,.1,400);
+ const s=li.sun;s.castShadow=true;s.shadow.mapSize.set(2048,2048);const sh=s.shadow.camera;sh.left=sh.bottom=-17;sh.right=sh.top=17;sh.far=60;s.shadow.bias=-.0006;s.shadow.normalBias=.03;s.position.set(p.x-9,p.y+18,p.z+11);s.target.position.copy(p);
+ (people||[]).forEach(([id,k,dx=0])=>{const q=new People.Person(id);const pt=L.pts[k];q.root.position.set(pt[0]+dx,pt[1]+.18,pt[2]);q.root.rotation.y=.2;sc.add(q.root)});
+ const C=cam||[p.x*.35,p.y+7.5,p.z+11.5],K=look||[p.x*.55,p.y+.6,p.z-3.5];c.position.set(...C);c.lookAt(...K);W.tick(.5,c);r.render(sc,c);console.log('calls',r.info.render.calls,'tris',r.info.render.triangles);
+};
+</script>

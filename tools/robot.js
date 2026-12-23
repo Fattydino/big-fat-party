@@ -1,0 +1,70 @@
+// Both functions here run inside the game page, never in node.
+
+// Makes the whole page run k times faster.
+const fast = k => {
+  const pn = performance.now.bind(performance), dn = Date.now.bind(Date), p0 = pn(), d0 = dn();
+  performance.now = () => p0 + (pn() - p0) * k; Date.now = () => Math.round(d0 + (dn() - d0) * k);
+  const st = window.setTimeout.bind(window), si = window.setInterval.bind(window), raf = window.requestAnimationFrame.bind(window);
+  window.setTimeout = (f, ms, ...a) => st(f, (ms || 0) / k, ...a);
+  window.setInterval = (f, ms, ...a) => si(f, Math.max(4, (ms || 0) / k), ...a);
+  window.requestAnimationFrame = f => raf(t => f(p0 + (t - p0) * k));
+};
+
+// Looks at the screen, taps something sensible, and checks that nothing overlaps or falls off.
+const robot = () => {
+  const R = window.ROBOT = { log: {}, bad: {}, clicks: {}, seen: [], min: 1e9 }, seen = new Set();
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const pickOne = a => a[Math.floor(Math.random() * a.length)], box = e => e.getBoundingClientRect();
+  const bad = (what, info) => { const k = (Play.scene ? Play.scene.k : '-') + ': ' + what; (R.bad[k] = R.bad[k] || []).push(info || ''); };
+
+  R.audit = () => {
+    const W = innerWidth, H = innerHeight, dock = $('#dock'), ban = $('#ban'), side = UI.side(), low = innerHeight <= 540;
+    const d = dock.firstElementChild ? box(dock) : null, hb = box($('#hud')).bottom, b = ban.firstChild ? box(ban) : null;
+    if (d && d.height > 8) {
+      if (d.top < (side && low ? 0 : hb) - 1) bad('panel too tall', Math.round(d.top) + ' ' + dock.innerText.slice(0, 60));
+      if (d.bottom > H + 1) bad('panel off the bottom', String(Math.round(d.bottom)));
+      if (d.left < -1 || d.right > W + 1) bad('panel off the side', Math.round(d.left) + ' ' + Math.round(d.right));
+      R.min = Math.min(R.min, Math.round(side ? d.left : d.top - hb));
+    }
+    if (b && d && d.height > 8 && !document.body.classList.contains('in-mini')) {
+      const ox = Math.min(b.right, d.right) - Math.max(b.left, d.left), oy = Math.min(b.bottom, d.bottom) - Math.max(b.top, d.top);
+      if (ox > 4 && oy > 6) bad('message over the panel', Math.round(ox) + 'x' + Math.round(oy) + ' ' + ban.innerText.slice(0, 50));
+    }
+    if (b) for (const e of $$('#ban .t, #ban .s')) { const x = b.left + e.offsetLeft; if (x < -2 || x + Math.max(e.offsetWidth, e.scrollWidth) > W + 2) bad('message off the side', e.innerText.slice(0, 40)); }
+    for (const e of $$('#dock .an > span, #dock .pick > span, #dock .b, #dock .q-text, #dock h3, #dock .row .sc, #dock .card span')) if (e.clientWidth && e.scrollWidth > e.clientWidth + 2) bad('words cut off', e.innerText.slice(0, 40) + ' ' + e.scrollWidth + '>' + e.clientWidth);
+    for (const e of $$('#dock button')) { const q = box(e); if (q.width && (q.right > W + 1 || q.left < -1)) bad('button off the side', e.innerText.slice(0, 30)); if (q.width && q.height < 36) bad('small button', e.innerText.slice(0, 20) + ' ' + Math.round(q.height)); }
+    for (const e of $$('#dock img, #ban img, #hud img')) if (e.complete && !e.naturalWidth) bad('missing picture', e.src.slice(0, 80));
+    const words = dock.innerText + ' / ' + ban.innerText; if (/undefined|NaN|\[object|\bnull\b/.test(words)) bad('odd words', words.slice(0, 160));
+  };
+
+  let last = '', at = 0, wait = 0;
+  const press = e => { if (!e) return false; const n = e.dataset.do || e.className; R.clicks[n] = (R.clicks[n] || 0) + 1; e.click(); return true; };
+  const go = s => { const l = $$(s).filter(e => !e.disabled && box(e).width); return l.length ? press(pickOne(l)) : false; };
+  function poke() {
+    const x = innerWidth * (.25 + Math.random() * .5), y = innerHeight * (.35 + Math.random() * .4), t = document.elementFromPoint(x, y) || $('#mini');
+    const o = { clientX: x, clientY: y, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true, pointerType: 'touch' };
+    t.dispatchEvent(new PointerEvent('pointerdown', o));
+    t.dispatchEvent(new PointerEvent('pointermove', Object.assign({}, o, { clientX: x + 30 - Math.random() * 60, clientY: y - Math.random() * 90 })));
+    setTimeout(() => t.dispatchEvent(new PointerEvent('pointerup', o)), 60 + Math.random() * 200);
+    const key = pickOne([' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true })), 80);
+  }
+
+  R.tick = () => {
+    const sc = Play.scene; if (!sc || UI.view !== 'play') return;
+    const k = sc.id + (sc.rev ? 'r' : '') + (sc.st || '') + (sc.res != null ? 's' : ''), now = performance.now();
+    if (k !== last) { last = k; at = now; wait = 500 + Math.random() * 1500; R.log[sc.k] = (R.log[sc.k] || 0) + 1; seen.add(sc.k + ':' + (sc.g || sc.c || sc.mode || sc.type || sc.w || '')); R.seen = [...seen]; }
+    if (now - at > 75000 && sc.k !== 'over' && !R.stuck) R.stuck = sc.k + ' ' + JSON.stringify(sc).slice(0, 300);
+    if (now - at > 700 && !R['a' + k]) { R['a' + k] = 1; try { R.audit(); } catch (e) { bad('audit crashed', e.message); } }
+    if (Mini.cur && document.body.classList.contains('in-mini')) return poke();
+    if (now - at < wait || sc.k === 'over') return;
+    if ($('#dock [data-do=usecard]')) return void press(Math.random() < .85 ? $('[data-do=usecard]') : $('[data-do=cardback]'));
+    if (sc.k === 'turn' && Math.random() < .7 && go('#dock button.card:not([data-off])')) return;
+    const s = sc.k === 'guess' && !sc.rev && $('[data-slide=guess]');
+    if (s && !s.dataset.done) { s.dataset.done = 1; s.value = Math.round(Math.random() * 1000); s.dispatchEvent(new Event('input', { bubbles: true })); return; }
+    go('#dock .an, #dock .pick, #dock .dice .b, #dock [data-do=spin], #dock [data-do=lock], #dock [data-do=ready], #dock .next:not(.done)');
+  };
+  setInterval(() => { try { R.tick(); } catch (e) { bad('robot ' + e.message, (e.stack || '').slice(0, 200)); } }, 260);
+};
+
+module.exports = { fast, robot };

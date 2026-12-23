@@ -1,1 +1,41 @@
-# big-fat-party
+# Big Fat Party
+
+A party board game for hungry people. Roll the dice, waddle round the island, answer the questions, win the sumo, and get to the Mega Feast before your cousins do.
+
+It runs in any modern web browser: iPhone, iPad, Mac, Windows, Android. Nothing to install.
+
+## How to play together
+
+1. Everybody opens the same web address.
+2. One person taps **Host a party** and reads out the four-letter code.
+3. Everybody else types their name and the code. That's it.
+
+You can also play on your own against the computer, with a difficulty slider from 1% to 100%.
+
+## What's in it
+
+- 1 v 1, 1 v 1 v 1, everybody for themselves, teams, and 1 v 2. Up to 8 players.
+- Three lengths: a Snack (about 20 minutes), a Meal (about 30) or a Feast (about 45).
+- 34 quiz topics and more than 17,000 questions. Each device remembers what it has been asked, so questions don't come round again for a very long time.
+- 18 mini-games: sumo, frantic tapping, perfect timing and plenty of eating.
+- 16 cards, a wheel of fortune, a rude toilet space, and a bouncer called Tiny.
+
+## Putting it online
+
+It is a plain website: no build step and no server to look after. On GitHub, go to **Settings → Pages**, choose **Deploy from a branch**, pick `main` and `/ (root)`, and press **Save**.
+
+Players' devices talk to each other directly. The host's device runs the game, so the host should keep the page open. If a device can't connect directly, the game passes encrypted messages through a public relay instead.
+
+## Where things are
+
+| Folder | What it holds |
+| --- | --- |
+| `js/engine.js`, `js/rules.js` | The rules, turns, cards and spaces |
+| `js/bank.js`, `js/content/` | The questions. To add one, copy a line in `js/content/more.js` |
+| `js/games/` | The mini-games |
+| `js/gfx/` | The 3D characters, islands and food |
+| `js/audio.js`, `js/tunes.js` | Every sound and tune, all made by the game itself |
+| `js/net.js`, `js/room.js` | Joining by code |
+| `tools/` | Robots that play the game to test it. The website doesn't need them |
+
+Thanks and licences are in [CREDITS.txt](CREDITS.txt). The questions from Open Trivia DB are CC BY-SA 4.0 and the live ones from The Trivia API are CC BY-NC 4.0, so please don't sell the game.

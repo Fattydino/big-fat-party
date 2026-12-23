@@ -1,0 +1,16 @@
+<!DOCTYPE html><meta charset="utf-8"><title>sheet</title><style>body{margin:0;background:#8fd8ff}</style>
+<script src="../vendor/three.min.js"></script><script src="../js/util.js"></script><script src="../js/gfx/geo.js"></script><script src="../js/gfx/look.js"></script><script src="../js/gfx/food.js"></script><script src="../js/gfx/people.js"></script>
+<script>
+window.sheet=function({items,cols=8,cell=200,bg='#8fd8ff',angle=.45,pitch=.35,zoom=1}){
+ document.body.innerHTML='';const rows=Math.ceil(items.length/cols);
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(cols*cell,rows*cell);document.body.append(r.domElement);
+ r.setScissorTest(true);r.setClearColor(bg,1);
+ const sc=new THREE.Scene();sc.environment=Look.env(r);sc.environmentIntensity=.55;Look.lights(sc);
+ const cam=new THREE.PerspectiveCamera(26,1,.1,100);
+ items.forEach((it,i)=>{const o=typeof it==='string'?new THREE.Mesh(Food.get(it),Look.mats.food):it;sc.add(o);
+  const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3()).length()/2;
+  const d=s/Math.sin(13*Math.PI/180)*1.02/zoom;cam.position.set(c.x+Math.sin(angle)*Math.cos(pitch)*d,c.y+Math.sin(pitch)*d,c.z+Math.cos(angle)*Math.cos(pitch)*d);cam.lookAt(c);
+  const x=i%cols*cell,y=(rows-1-Math.floor(i/cols))*cell;r.setViewport(x,y,cell,cell);r.setScissor(x,y,cell,cell);r.render(sc,cam);sc.remove(o);});
+ return [cols*cell,rows*cell];
+};
+</script>

@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset="utf-8"><title>faces</title><style>body{margin:8px;background:#ffe9b8;display:flex;flex-wrap:wrap;gap:6px}canvas{width:118px;height:118px;border-radius:50%;background:#8fd8ff}canvas.full{border-radius:14px;width:150px;height:150px;background:#ffd0e6}</style><body>
+<script src="../vendor/three.min.js"></script><script src="../js/util.js"></script><script src="../js/gfx/geo.js"></script><script src="../js/gfx/look.js"></script><script src="../js/gfx/food.js"></script><script src="../js/gfx/people.js"></script><script src="../js/gfx/sprites.js"></script>
+<script>
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true});Sprites.setup(r);
+window.go=(poses=['idle'])=>{const t=performance.now();for(const p of People.LIST){for(const q of poses){const c=Sprites.person(p.id,q,'face').cloneNode();c.getContext('2d').drawImage(Sprites.person(p.id,q,'face'),0,0);document.body.append(c)}}
+for(const p of People.LIST){const a=Sprites.person(p.id,'idle','full'),c=a.cloneNode();c.getContext('2d').drawImage(a,0,0);c.className='full';document.body.append(c)}console.log('ms',Math.round(performance.now()-t))};
+</script>

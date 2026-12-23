@@ -1,0 +1,19 @@
+// Checks the music without ears: every bar parses, levels are sane, and strong beats agree with the chords.
+global.document={addEventListener(){},hidden:false};global.window={};global.performance=require('perf_hooks').performance;
+const fs=require('fs'),vm=require('vm');const load=f=>vm.runInThisContext(fs.readFileSync(__dirname+'/../js/'+f,'utf8').replace(/^const (\w+) = /m,'var $1 = '));
+load('util.js');global.module=undefined;global.People={byId:{baz:{voice:.8},pud:{voice:1.5},tiny:{voice:.4},bruce:{voice:1.75},santa:{voice:.5}}};load('audio.js');load('tunes.js');
+const {compile,note,GAIN,DR,SR,INS}=Sound._,T=Sound.Tunes,cache={};
+const NN=['c','c#','d','d#','e','f','f#','g','g#','a','a#','b'];
+function render(name,secs){const t=T[name],c=compile(t),st=60/t.bpm/(t.div||2),out=new Float32Array(SR*secs);let base=0;while(base*st<secs){for(const e of c.ev){const at=(base+e.s)*st;if(at>secs)break;const n=note(e,0,st),b=cache[n.key]||(cache[n.key]=n.make()),dur=DR[e.i]?9:Math.max(.05,e.d*st),o=Math.floor(at*SR),L=Math.min(b.length/n.rate,dur*SR+700);for(let i=0;i<L&&o+i<out.length;i++){const p=i*n.rate,k=p|0,v=b[k]+(b[k+1]||0-b[k])*(p-k);out[o+i]+=v*GAIN[e.i]*e.v*Math.min(1,Math.max(0,(dur*SR+700-i)/700))}}base+=c.len}return out}
+const only=process.argv[2];const rows=[];
+for(const n in T){if(!T[n].bpm||(only&&n!==only))continue;const t=T[n];const c=compile(t),bars=c.len/c.per;
+ for(const m of t.mel){const b=m.n.split('|');b.forEach((x,i)=>{const w=x.trim().split(/\s+/).length;if(w!==c.per)console.log('BAR LENGTH',n,m.i,'bar',i+1,w,'want',c.per)});if(b.length!==bars)console.log('BAR COUNT',n,m.i,b.length,'of',bars)}
+ // clash check on the lead
+ const ch=t.ch.trim().split(/\s+/);const PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11},Q={'':[0,4,7],m:[0,3,7],7:[0,4,7,10],o:[0,3,6,9],'+':[0,4,8]};let clash=[];
+ t.mel[0].n.split('|').forEach((x,i)=>{const w=x.trim().split(/\s+/),cs=ch[i%ch.length].split('/');w.forEach((k,j)=>{if(k==='.'||k==='-')return;if(j%(c.per/2)!==0)return;const cc=cs[Math.min(cs.length-1,Math.floor(j/w.length*cs.length))],mm=/^([A-G])([#b]?)(.*)$/.exec(cc),r=(PC[mm[1]]+(mm[2]==='#'?1:0))%12,tones=(Q[mm[3]]||Q['']).map(z=>(r+z)%12),p=NN.indexOf(k.replace(/\d/,''));if(!tones.includes(p)&&tones.some(z=>Math.abs(z-p)===1||Math.abs(z-p)===11))clash.push(`${i+1}.${j+1}:${k}/${cc}`)})});
+ const t0=performance.now(),o=render(n,only?30:14),ms=performance.now()-t0;let pk=0,s=0;for(const v of o){pk=Math.max(pk,Math.abs(v));s+=v*v}
+ rows.push([n,bars+' bars',(c.len*60/t.bpm/(t.div||2)).toFixed(1)+'s','peak '+pk.toFixed(2),'rms '+Math.sqrt(s/o.length).toFixed(3),Math.round(ms)+'ms',clash.length?'clash '+clash.join(' '):'']);
+ if(only){const w=Buffer.alloc(44+o.length*2);w.write('RIFF',0);w.writeUInt32LE(36+o.length*2,4);w.write('WAVEfmt ',8);w.writeUInt32LE(16,16);w.writeUInt16LE(1,20);w.writeUInt16LE(1,22);w.writeUInt32LE(SR,24);w.writeUInt32LE(SR*2,28);w.writeUInt16LE(2,32);w.writeUInt16LE(16,34);w.write('data',36);w.writeUInt32LE(o.length*2,40);o.forEach((v,i)=>w.writeInt16LE(Math.round(Math.max(-1,Math.min(1,v*.6))*32767),44+i*2));fs.writeFileSync(process.argv[3]||'/tmp/x.wav',w)}}
+console.log(rows.map(r=>r[0].padEnd(12)+r.slice(1).map(x=>String(x).padEnd(13)).join('')).join('\n'));
+if(!only){const t0=performance.now();let n=0,bad=[];for(const k in Sound._.SFX)Sound._.SFX[k].forEach((f,i)=>{const a=f();n++;let m=0;for(const v of a){if(!isFinite(v)){bad.push(k+i);break}m=Math.max(m,Math.abs(v))}if(m<.2||m>1.01)bad.push(k+i+' level '+m.toFixed(2))});for(const k in Sound._.VOX)for(const v of [.4,.8,1.75])Sound._.VOX[k].forEach((f,i)=>{const a=f(v);n++;let m=0;for(const x of a){if(!isFinite(x)){bad.push(k+i);break}m=Math.max(m,Math.abs(x))}if(m<.2||m>1.01)bad.push(k+i+'@'+v+' level '+m.toFixed(2))});console.log(n,'effects made in',Math.round(performance.now()-t0),'ms',bad.length?'BAD '+bad.join(', '):'all fine')}
+process.exit(0);

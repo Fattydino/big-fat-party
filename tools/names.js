@@ -1,0 +1,9 @@
+// Checks that every sound, mood, picture and tune asked for by name really exists.
+const { open } = require('./play.js'), fs = require('fs'), path = require('path');
+(async () => {
+  const g = await open({ w: 390, h: 844, touch: 1, tag: 'nm', lite: .3, init: "const QI = setInterval(() => { if (typeof Sprites === 'undefined') return; clearInterval(QI); Sprites.faceUrl = Sprites.foodUrl = () => 'data:,'; }, 1);" }); await g.until(() => typeof UI !== 'undefined' && UI.view === 'home');
+  const have = await g.ev(() => ({ sfx: Object.keys(Sound._.SFX), vox: Object.keys(Sound._.VOX), tunes: Object.keys(Sound.Tunes.all || Sound.Tunes.T || {}), sets: Object.keys(Sound.Tunes.sets), food: Food.ids || Object.keys(Food.all || {}), moods: People.MOODS || null, keys: [Object.keys(Sound), Object.keys(Sound.Tunes), Object.keys(Food), Object.keys(People)] }));
+  console.log(JSON.stringify(have.keys)); const root = path.join(__dirname, '../js'), files = fs.readdirSync(root, { recursive: true }).filter(f => /\.js$/.test(f) && !/content|dict/.test(f)), want = { sfx: {}, vox: {}, mood: {}, pic: {} };
+  for (const f of files) { const s = fs.readFileSync(path.join(root, f), 'utf8'), add = (k, re) => { for (const m of s.matchAll(re)) (want[k][m[1]] = want[k][m[1]] || new Set()).add(f); }; add('sfx', /\bsfx\('(\w+)'/g); add('sfx', /hook\('sfx', '(\w+)'/g); add('vox', /\bvox\('(\w+)'/g); add('vox', /hook\('vox', '(\w+)'/g); add('mood', /[mM]ood\([^()]*?(?:\([^()]*\))?[^()]*?'(\w+)'/g); add('mood', /mood = '(\w+)'/g); add('pic', /\bpic\('(\w+)'\)/g); }
+  for (const k in want) console.log(k, Object.entries(want[k]).map(([n, f]) => n + (have[k] && !have[k].includes(n) ? '(MISSING in ' + [...f].join() + ')' : '')).join(' ')); console.log('have sfx', have.sfx.join(' ')); console.log('have vox', have.vox.join(' ')); await g.close();
+})();
