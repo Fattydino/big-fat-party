@@ -142,27 +142,39 @@ const Engine = (() => {
       }
     }
     save() { if (this.onSave) this.onSave(JSON.stringify({ S: Object.assign({}, this.S, { scene: null, now: Math.round(this.now) }), X: this.X, sid: this.sceneId + 50 })); }
-    async intro() { const S = this.S, from = Math.round(this.now), n = [90, 30 + Rules.SPECIALS[S.special].text.length, 20 + S.players.length * 12]; for (let pg = 0; pg < 3; pg++) { this.scene({ k: 'intro', pg, from }); await this.read(n[pg]); } }
+    // How to win, what the spaces do, what you are holding, today's special, and who goes first.
+    async intro() { const S = this.S, from = Math.round(this.now), n = [150, 300, 210, 30 + Rules.SPECIALS[S.special].text.length, 20 + S.players.length * 12]; for (let pg = 0; pg < n.length; pg++) { this.scene({ k: 'intro', pg, from }); await this.read(n[pg]); } }
     async gag(force) {
-      const S = this.S, X = this.X, gap = this.now - this.lastGag; if (!force && (gap < 75000 || !this.rng.chance(gap > 240000 ? 1 : .22 + (X.gags ? 0 : .25)))) return;
-      const p = U.weighted(S.players, q => (q.bot ? .6 : 1.6) / (1 + q.st.gag * 2), this.rng); this.lastGag = this.now; X.gags++; p.st.gag++;
-      this.scene({ k: 'gag', p: p.id, line: X.gags < 2 ? 0 : this.rng.chance(.55) ? 0 : this.rng.int(1, 9), look: this.rng.pick([-1, 1]) }); await this.sleep(6500);
+      const S = this.S, X = this.X, gap = this.now - this.lastGag; if (!force && (gap < 70000 || !this.rng.chance(gap > 210000 ? 1 : .32 + (X.gags ? 0 : .3)))) return;
+      // Everybody shouting is the first one and the most common one. The other two never come twice running.
+      const kind = typeof force === 'string' ? force : !X.gags ? 'shout' : U.weighted(['shout', 'face', 'sign'], k => k === 'shout' ? .56 : k === X.gag ? 0 : k === 'face' ? .27 : .22, this.rng); this.lastGag = this.now; X.gags++; X.gag = kind;
+      if (kind === 'shout') { const sh = S.players.some(p => /^\s*shane\b/i.test(p.name)) ? 1 : 0; this.scene({ k: 'gag', kind, sh }); return this.sleep(sh ? 5800 : 4600); }
+      if (kind === 'face') { X.faces = X.faces || {}; const p = U.weighted(S.players, q => (q.bot ? .7 : 1.5) / (1 + (X.faces[q.id] || 0) * 3), this.rng); X.faces[p.id] = (X.faces[p.id] || 0) + 1; this.scene({ k: 'gag', kind, p: p.id }); return this.sleep(4600); }
+      const p = U.weighted(S.players, q => (q.bot ? .6 : 1.6) / (1 + q.st.gag * 2), this.rng); X.signs = (X.signs || 0) + 1; p.st.gag++;
+      this.scene({ k: 'gag', p: p.id, line: X.signs < 2 ? 0 : this.rng.chance(.55) ? 0 : this.rng.int(1, 10), look: this.rng.pick([-1, 1]) }); await this.sleep(6500);
     }
 
     // ---- moving about ----------------------------------------------------------
     /* Move several people at once: list of [player, spaces, how]. Traps, slips and the finish line are dealt with after. */
     async move(list, o = {}) {
-      const S = this.S, N = S.board.n, slips = [], home = [], sum = new Map(); let wait = 0;
+      const S = this.S, N = S.board.n, slips = [], home = [], sum = new Map(), go = [];
       for (let [p, n, how = n < 0 ? 'slip' : 'walk'] of list) { if (!p || !n) continue; if (p.done) { p = this.mates(p).filter(q => !q.done).sort((a, b) => a.pos - b.pos)[0]; if (!p) continue; } const e = sum.get(p); if (e) e[0] += n; else sum.set(p, [n, how]); }   // spaces won by someone already home go to a team-mate
       for (const [p, [n0, how]] of sum) {
         if (!n0) continue; const from = p.pos; let to = clamp(from + n0, 0, N);
         if (to > from) { const t = S.traps.filter(q => q.at > from && q.at <= to && this.P(q.by).team !== p.team).sort((a, b) => a.at - b.at)[0]; if (t && how !== 'fly') { to = t.at; S.traps.splice(S.traps.indexOf(t), 1); slips.push([p, t]); } }
         if (to === from) continue; if (to < from) p.st.back += from - to;
-        wait = Math.max(wait, Rules.travel(how, Engine.moveOf(p.char), Math.abs(to - from))); this.fx('move', { p: p.id, from, to, how }); p.pos = to; if (to >= N) home.push([p, from + n0]);
+        go.push({ p, from, to, how, ms: Rules.travel(how, Engine.moveOf(p.char), Math.abs(to - from)) }); if (to >= N) home.push([p, from + n0]);
       }
-      if (wait) { this.push(); await this.sleep(wait + 300); }
+      this.seatings(go); for (const m of go) { this.fx('move', { p: m.p.id, from: m.from, to: m.to, how: m.how, on: m.on }); m.p.pos = m.to; }
+      if (go.length) { this.push(); await this.sleep(Math.max(...go.map(m => m.ms)) + 300); }
       for (const [p, t] of slips) { this.fx('trap', { p: p.id, at: t.at, by: t.by }); await this.pass(2600); if (await this.hit(p, this.P(t.by))) await this.move([[p, -3, 'slip']]); }
       home.sort((a, b) => b[1] - a[1]); for (const [p] of home) { if (S.phase !== 'playing') return; if (!p.done && p.pos >= N) await this.gate(p); }
+    }
+    // Who lands on top of whom: whoever gets to a space first is about to be sat on by the next one (once each, or we would be here all day).
+    seatings(go) {
+      const N = this.S.board.n, sat = new Set(); for (const m of go.slice().sort((a, b) => a.ms - b.ms)) {
+        if (m.to <= 0 || m.to >= N) continue; const was = this.S.players.find(q => !q.done && q.pos === m.to && !go.some(x => x.p === q)), came = go.find(x => x !== m && x.to === m.to && !x.on && x.ms <= m.ms - 240), q = was || (came && came.p); if (!q || sat.has(q.id) || sat.has(m.p.id)) continue; m.on = q.id; sat.add(q.id); m.ms += Rules.SIT;
+      }
     }
     // Something nasty is about to happen to p. A Blubber Shield soaks it up.
     async hit(p, by) { if (by && by !== p) by.st.hits++; const i = p.cards.indexOf('shield'); if (i < 0) return true; p.cards.splice(i, 1); this.push(); this.fx('shield', { p: p.id }); await this.pass(3000); return false; }
@@ -241,7 +253,7 @@ const Engine = (() => {
       if (c === 'ketchup') return this.move([[q, -2, 'slip']]);
       if (c === 'curry') { q.fx.loo = 1; q.st.loo++; this.push(); this.fx('loo', { p: q.id }); return this.pass(3000); }
       if (c === 'steal') { const i = this.rng.int(0, q.cards.length - 1), got = q.cards.splice(i, 1)[0]; if (got) me.cards.push(got); this.push(); this.scene({ k: 'gotcard', p: me.id, c: got, from: q.id }); return got ? this.read(C[got].text.length + 45) : null; }
-      if (c === 'swap') { const a = p.pos, b = q.pos; this.fx('swap', { a: p.id, b: q.id, pa: b, pb: a }); p.pos = b; q.pos = a; if (a < b) q.st.back += b - a; this.push(); return this.sleep(Rules.travel('swap')); }
+      if (c === 'swap') { const a = p.pos, b = q.pos; const go = [{ p, to: b, ms: 0 }, { p: q, to: a, ms: 0 }]; this.seatings(go); this.fx('swap', { a: p.id, b: q.id, pa: b, pb: a, oa: go[0].on, ob: go[1].on }); p.pos = b; q.pos = a; if (a < b) q.st.back += b - a; this.push(); return this.sleep(Rules.travel('swap') + Math.max(go[0].ms, go[1].ms)); }
     }
 
     // ---- landing on a space -----------------------------------------------------------------
@@ -249,7 +261,7 @@ const Engine = (() => {
       const S = this.S, ty = S.board.types[p.pos], sp = S.special; if (ty === 'start' || ty === 'finish') return;
       if (ty === 'card') return this.draw(p, 1, Rules.SPACES.card.name);   // the card says it all
       this.scene({ k: 'land', p: p.id, type: ty }); if (ty === 'loo') { p.fx.loo = 1; p.st.loo++; this.fx('loo', { p: p.id, quiet: 1 }); }
-      await this.read(Rules.SPACES[ty].name.length + Rules.SPACES[ty].text.length);
+      await this.read(25 + Rules.told(Rules.tell(ty, { n: S.players.length, special: sp, teams: S.teams })));
       switch (ty) {
         case 'boost': this.fx('blast', { p: p.id, self: 1 }); return this.move([[p, sp === 'windy' ? 5 : 3, 'fly']]);
         case 'slip': return this.move([[p, sp === 'greasy' ? -3 : -2, 'slip']]);
@@ -360,7 +372,7 @@ const Engine = (() => {
       on = false; this.miniCur = null; for (const id in M.bots) M.prog[id] = M.bots[id].score;
       const rank = who.slice().sort((a, b) => M.prog[b] - M.prog[a]), pts = {}, place = {}; let pl = 0; rank.forEach((id, i) => { if (i && M.prog[id] !== M.prog[rank[i - 1]]) pl = i; place[id] = pl + 1; });
       const x = S.special === 'spicy' ? 1 : 0; if (S.teams) { const tm = {}; for (const id of who) { const t = this.P(id).team; (tm[t] = tm[t] || []).push(place[id]); } const avg = t => tm[t].reduce((a, b) => a + b, 0) / tm[t].length, best = Object.keys(tm).sort((a, b) => avg(a) - avg(b)), tie = best.length > 1 && avg(best[0]) === avg(best[1]); for (const id of who) if (tie) pts[id] = 1; else if (String(this.P(id).team) === best[0]) pts[id] = 2 + x; }
-      else rank.forEach(id => { const k = place[id]; if (k === 1) pts[id] = (who.length > 2 ? 3 : 2) + x; else if (k === 2) pts[id] = who.length > 3 ? 2 : who.length > 2 ? 1 : 0; else if (k === 3 && who.length > 4) pts[id] = 1; if (!pts[id]) delete pts[id]; });
+      else { const pod = Rules.podium(who.length, S.special); for (const id of rank) if (pod[place[id] - 1]) pts[id] = pod[place[id] - 1]; }
       for (const id of who) if (place[id] === 1) this.P(id).st.minis++;
       this.scene({ k: 'minidone', g, rank, place, score: M.prog, pts, seed }); await this.read(75 + who.length * 16); return this.move(Object.keys(pts).map(id => [this.P(id), pts[id]]));
     }
@@ -385,7 +397,7 @@ const Engine = (() => {
       const foes = this.foes(p).sort((a, b) => b.pos - a.pos), t = await this.topics(foes[0] || p, { why: 'gate', foe: p.id }), who = this.crew; let ok = 0, bad = 0; const pts = {};
       for (let i = 0; i < of && ok < need && bad <= of - need; i++) { const q = this.draw1({ t: t.t, s: t.s, d: this.level(clamp(i, 0, 1)) }), r = await this.quiz(q, who, { mode: 'gate', p: p.id, n: i + 1, of, need, tally: { [p.id]: ok }, t: t.t, s: t.s || null }); r[p.id].ok ? ok++ : bad++; for (const id of who) if (id !== p.id && r[id].ok) pts[id] = (pts[id] || 0) + 1; S.scene.tally = { [p.id]: ok }; await this.read(this.said(q)); }
       if (ok >= need) { p.done = 1 + S.players.filter(q => q.done).length; this.push(); this.fx('home', { p: p.id }); const t2 = S.players.filter(q => q.team === p.team); if (t2.every(q => q.done)) return this.win(p.team); this.scene({ k: 'in', p: p.id }); await this.read(60); }
-      else { this.scene({ k: 'out', p: p.id }); await this.read(60); const to = Math.max(0, p.pos - 5); p.st.back += p.pos - to; this.fx('move', { p: p.id, from: p.pos, to, how: 'fly' }); p.pos = to; this.push(); await this.sleep(Rules.travel('fly', '', 5)); }
+      else { this.scene({ k: 'out', p: p.id }); await this.read(60); const to = Math.max(0, p.pos - 5); p.st.back += p.pos - to; const m = { p, from: p.pos, to, ms: Rules.travel('fly', '', 5) }; this.seatings([m]); this.fx('move', { p: p.id, from: m.from, to, how: 'fly', on: m.on }); p.pos = to; this.push(); await this.sleep(m.ms); }
       return this.move(Object.keys(pts).map(id => [this.P(id), pts[id]]));
     }
     win(team) {
@@ -421,7 +433,7 @@ const Engine = (() => {
   function awards(S, r) {
     const list = [
       ['Brainiac', 'Most questions right', p => p.st.right, 1], ['Gassiest', 'Most farts on demand', p => p.st.farts, 1], ['Button Basher', 'Won the most mini-games', p => p.st.minis, 1], ['Toilet Champion', 'Spent the longest on the loo', p => p.st.loo, 1],
-      ['Slipperiest', 'Slid back the most spaces', p => p.st.back, 1], ['Biggest Bully', 'Did the most nasty things', p => p.st.hits, 1], ['Card Shark', 'Played the most power cards', p => p.st.cards, 1], ['Food Fighter', 'Won the most duels', p => p.st.duels, 1],
+      ['Slipperiest', 'Slid back the most spaces', p => p.st.back, 1], ['Biggest Bully', 'Did the most nasty things', p => p.st.hits, 1], ['Power Crazy', 'Used the most powers', p => p.st.cards, 1], ['Food Fighter', 'Won the most duels', p => p.st.duels, 1],
       ['Fastest Fingers', 'Quickest right answers', p => p.st.right > 2 ? 1e5 / (p.st.ms / p.st.right) : 0, 0], ['Officially Quite Fat', 'Gossiped about the most', p => p.st.gag, 1]
     ];
     const out = {}, left = new Set(S.players.map(p => p.id)); for (const [n, t, f, show] of r.shuffle(list).sort((a, b) => 0)) { if (!left.size) break; const c = S.players.map(p => [p, f(p)]).sort((a, b) => b[1] - a[1]); if (c[0][1] > 0 && (c.length < 2 || c[0][1] > c[1][1]) && left.has(c[0][0].id)) { out[c[0][0].id] = { n, t, v: show ? c[0][1] : null }; left.delete(c[0][0].id); } }

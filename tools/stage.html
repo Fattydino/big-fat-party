@@ -1,7 +1,7 @@
 <!DOCTYPE html><meta charset="utf-8"><title>stage</title><style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}
 @font-face{font-family:Chango;src:url(../vendor/chango.woff2)}@font-face{font-family:'Titan One';src:url(../vendor/titan.woff2)}</style>
 <body><canvas id="c"></canvas>
-<script src="../vendor/three.min.js"></script><script src="../js/util.js"></script><script src="../js/rules.js"></script><script src="../js/gfx/geo.js"></script><script src="../js/gfx/look.js"></script><script src="../js/gfx/food.js"></script><script src="../js/gfx/people.js"></script><script src="../js/gfx/sprites.js"></script><script src="../js/gfx/world.js"></script><script src="../js/gfx/dice.js"></script><script src="../js/gfx/stage.js"></script><script src="../js/gfx/sets.js"></script>
+<script src="../vendor/three.min.js"></script><script src="../js/util.js"></script><script src="../js/rules.js"></script><script src="../js/gfx/geo.js"></script><script src="../js/gfx/look.js"></script><script src="../js/gfx/food.js"></script><script src="../js/gfx/people.js"></script><script src="../js/gfx/sprites.js"></script><script src="../js/gfx/world.js"></script><script src="../js/gfx/dice.js"></script><script src="../js/gfx/stage.js"></script><script src="../js/gfx/sets.js"></script><script src="../js/audio.js"></script><script src="../js/tunes.js"></script>
 <script>
 window.boot=async(chars=['baz','nana','derek'])=>{await document.fonts.load("20px Chango");await document.fonts.load("20px 'Titan One'");Stage.fixed=true;Stage.init(document.getElementById('c'));Stage.run(false);window.P=chars.map((c,i)=>({id:'p'+i,char:c,name:c}));Stage.cast(P)};
 window.adv=(secs,dt=1/30)=>{for(let t=0;t<secs;t+=dt)Stage.frame(dt)};

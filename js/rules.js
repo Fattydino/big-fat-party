@@ -2,68 +2,96 @@
 const Rules = (() => {
   const MAX_PLAYERS = 8, HAND = 3;
 
-  // aim: who or what the card needs before it works. foe = pick a rival, num = pick a number.
+  // What sort of power it is. An attack is the sort a Blubber Shield stops.
+  const KINDS = { nasty: { name: 'Attack', c: '#ff3b4e' }, nice: { name: 'Boost', c: '#2fc25a' }, safe: { name: 'Shield', c: '#1fa8ff' }, brainy: { name: 'Quiz power', c: '#8b4dff' } };
+
+  // The powers. aim: who or what it needs before it works. foe = pick a rival, num = pick a number.
   const CARDS = {
-    ketchup: { name: 'Ketchup Slick', pic: 'ketchup', w: 10, aim: 'foe', text: 'Squirt! Send any player back 2 spaces.', bad: 1 },
-    double: { name: 'Double Decker', pic: 'burger', w: 9, text: 'Roll two dice this turn.' },
-    pick: { name: "Pick 'n' Mix", pic: 'sweets', w: 8, aim: 'num', text: 'Choose your exact number, 1 to 6.' },
-    fart: { name: 'Nuclear Fart', pic: 'fart', w: 7, text: 'Every rival within 5 spaces is blown back 3.', bad: 1 },
-    swap: { name: 'Belly Swap', pic: 'swap', w: 4, aim: 'foe', text: 'Bounce bellies and swap places with a player up to 10 spaces away.', bad: 1 },
-    shield: { name: 'Blubber Shield', pic: 'shield', w: 7, auto: 1, text: 'The next nasty thing bounces off your belly. Works by itself.' },
-    steal: { name: 'Sticky Fingers', pic: 'hand', w: 6, aim: 'foe', text: 'Pinch a card from another player.', bad: 1 },
-    curry: { name: 'Dodgy Curry', pic: 'curry', w: 7, aim: 'foe', text: "Give a rival the runs. Their next roll can only be 1 to 3.", bad: 1 },
-    kebab: { name: 'Kebab Power', pic: 'kebab', w: 9, text: 'Add 3 to this roll.' },
-    fight: { name: 'Food Fight', pic: 'pie', w: 9, aim: 'foe', text: 'Challenge one player on a topic. Get all 3 right and your roll is doubled!' },
-    menu: { name: 'Secret Menu', pic: 'menu', w: 8, text: 'Pick any topic AND sub-topic for everyone. Your points count double.' },
-    skin: { name: 'Banana Skin', pic: 'bananaSkin', w: 8, text: 'Drop it on your space. The next rival to cross it slides back 3.' },
-    lasso: { name: 'Sausage Lasso', pic: 'lasso', w: 5, text: 'Drag yourself up to the player in front (8 spaces at most).' },
-    free: { name: 'Free Samples', pic: 'snackbox', w: 6, text: 'Grab 2 more cards.' },
-    half: { name: 'Half & Half', pic: 'halfpizza', w: 7, text: 'Two wrong answers vanish from your next 3 questions.' },
-    rocket: { name: 'Chilli Rocket', pic: 'chilli', w: 6, text: 'Blast forward 6. Then spend your next turn on the toilet.' }
+    ketchup: { name: 'Ketchup Slick', pic: 'ketchup', w: 10, kind: 'nasty', aim: 'foe', text: 'Squirt! Send any rival back 2 spaces.', bad: 1 },
+    double: { name: 'Double Decker', pic: 'burger', w: 9, kind: 'nice', text: 'Roll two dice this turn, not one.' },
+    pick: { name: "Pick 'n' Mix", pic: 'sweets', w: 8, kind: 'nice', aim: 'num', text: 'Choose exactly what you roll, 1 to 6.' },
+    fart: { name: 'Nuclear Fart', pic: 'fart', w: 7, kind: 'nasty', text: 'Blow every rival within 5 spaces of you back 3.', bad: 1 },
+    swap: { name: 'Belly Swap', pic: 'swap', w: 4, kind: 'nasty', aim: 'foe', text: 'Swap places with a rival up to 10 spaces away.', bad: 1 },
+    shield: { name: 'Blubber Shield', pic: 'shield', w: 7, kind: 'safe', auto: 1, text: 'The next attack bounces off your belly. Works by itself.' },
+    steal: { name: 'Sticky Fingers', pic: 'hand', w: 6, kind: 'nasty', aim: 'foe', text: 'Steal a power from another player.', bad: 1 },
+    curry: { name: 'Dodgy Curry', pic: 'curry', w: 7, kind: 'nasty', aim: 'foe', text: "Give a rival the runs. Their next roll can only be 1 to 3.", bad: 1 },
+    kebab: { name: 'Kebab Power', pic: 'kebab', w: 9, kind: 'nice', text: 'Add 3 to your roll this turn.' },
+    fight: { name: 'Food Fight', pic: 'pie', w: 9, kind: 'brainy', aim: 'foe', text: 'Challenge a rival on a topic. Get all 3 right and your roll is doubled!' },
+    menu: { name: 'Secret Menu', pic: 'menu', w: 8, kind: 'brainy', text: 'Pick any topic, even a sub-topic, for everyone. Your points count double.' },
+    skin: { name: 'Banana Skin', pic: 'bananaSkin', w: 8, kind: 'nasty', text: 'Drop it on your space. The next rival to pass slides back 3.' },
+    lasso: { name: 'Sausage Lasso', pic: 'lasso', w: 5, kind: 'nice', text: 'Drag yourself up to the player in front, 8 spaces at most.' },
+    free: { name: 'Free Samples', pic: 'snackbox', w: 6, kind: 'nice', text: 'Grab 2 more powers.' },
+    half: { name: 'Half & Half', pic: 'halfpizza', w: 7, kind: 'brainy', text: 'Two wrong answers vanish from your next 3 questions.' },
+    rocket: { name: 'Chilli Rocket', pic: 'chilli', w: 6, kind: 'nice', text: 'Blast forward 6. After that you can only roll 1 to 3.' }
   };
 
   const NORMAL = [1, 2, 3, 4, 5, 6], LOO = [1, 1, 2, 2, 3, 3];
 
-  // How often each space turns up, and what it says on the tin.
+  // How often each space turns up, and what it is in half a dozen words. The full story is in tell(), below.
   const SPACES = {
-    quiz: { w: 24, name: 'Quiz Bite', text: 'One question for everyone. Right answers move: 2 for you, 1 for the rest.', them: 'One question for everyone. Right answers move: 2 for {N}, 1 for the rest.' },
-    card: { w: 14, name: 'Snack Box', text: 'Grab a power card.' },
-    feast: { w: 11, name: 'Quiz Feast', text: 'You pick the topic. Three questions for everyone.', them: '{N} picks the topic. Three questions for everyone.' },
-    duel: { w: 11, name: 'Food Fight', text: 'Pick a rival and a topic. Winner takes the spaces.', them: '{N} picks a rival and a topic. Winner takes the spaces.' },
-    mini: { w: 11, name: 'Mini-Game', text: 'Everybody plays!' },
-    boost: { w: 9, name: 'Fart Boost', text: 'Blown forward 3 spaces.' },
-    slip: { w: 9, name: 'Banana Skin', text: 'Slip back 2 spaces.' },
-    risk: { w: 8, name: 'Risk It for a Biscuit', text: 'Pick a harder question for a bigger prize.', them: '{N} can pick a harder question for a bigger prize.' },
-    wheel: { w: 7, name: 'Wheel of Misfortune', text: 'Spin it and see who suffers.' },
-    loo: { w: 5, name: 'Toilet Trouble', text: 'Your next roll can only be 1 to 3.', them: '{S} next roll can only be 1 to 3.' }
+    quiz: { w: 24, name: 'Quiz Bite', brief: 'One question for everyone' },
+    card: { w: 14, name: 'Snack Box', brief: 'You get a power' },
+    feast: { w: 11, name: 'Quiz Feast', brief: 'You pick a topic, 3 questions' },
+    duel: { w: 11, name: 'Food Fight', brief: 'Quiz battle with a rival' },
+    mini: { w: 11, name: 'Mini-Game', brief: 'Everybody plays' },
+    boost: { w: 9, name: 'Fart Boost', brief: 'Fly forward 3' },
+    slip: { w: 9, name: 'Banana Skin', brief: 'Slide back 2' },
+    risk: { w: 8, name: 'Risk It for a Biscuit', brief: 'Harder question, bigger prize' },
+    wheel: { w: 7, name: 'Wheel of Misfortune', brief: 'Spin for luck, good or bad' },
+    loo: { w: 5, name: 'Toilet Trouble', brief: 'Next roll is only 1 to 3' }
   };
 
   const WHEEL = {
     burp: { name: 'Burp Quake', text: 'The leader is burped back 4.', c: '#ff3347', pic: 'soda' },
     meals: { name: 'Meals on Wheels', text: 'Last place is driven forward 5.', c: '#2f9dff', pic: 'hotdog' },
-    refill: { name: 'Free Refills', text: 'Everyone gets a card.', c: '#ffc81f', pic: 'sodaBlue' },
+    refill: { name: 'Free Refills', text: 'Everyone gets a power.', c: '#ffc81f', pic: 'sodaBlue' },
     eat: { name: 'All You Can Eat', text: 'Move forward 4!', them: '{N} moves forward 4!', c: '#18c48f', pic: 'burger' },
     poison: { name: 'Food Poisoning', text: 'Go back 3. Ugh.', them: '{N} goes back 3. Ugh.', c: '#8a5a34', pic: 'curry' },
     happy: { name: 'Happy Hour', text: 'Everyone moves forward 2.', c: '#ff6fc3', pic: 'cupcake' },
     party: { name: 'Bonus Game', text: 'Surprise mini-game!', c: '#9b4dff', pic: 'gamepad' },
     queue: { name: 'Toilet Queue', text: 'Everyone else can only roll 1 to 3 next turn.', c: '#8fdcff', pic: 'toilet' },
     nugget: { name: 'Golden Nugget', text: 'Roll again right now!', them: '{N} rolls again right now!', c: '#ff8a1f', pic: 'nugget' },
-    snatch: { name: 'Snack Attack', text: 'Steal a card from everyone.', them: '{N} steals a card from everyone.', c: '#a8e02a', pic: 'hand' }
+    snatch: { name: 'Snack Attack', text: 'Steal a power from everyone.', them: '{N} steals a power from everyone.', c: '#a8e02a', pic: 'hand' }
   };
 
   // One of these changes the rules a little in every game.
   const SPECIALS = {
-    bogof: { name: 'Buy One Get One Free', pic: 'snackbox', text: 'Everyone starts with 2 cards.' },
-    greasy: { name: 'Greasy Floor', pic: 'bananaSkin', text: 'Every slip sends you 1 space further back.' },
-    windy: { name: 'Windy Night', pic: 'fart', text: 'Fart Boosts blow you 5 spaces, not 3.' },
+    bogof: { name: 'Buy One Get One Free', pic: 'snackbox', text: 'Everyone starts with 2 powers, not 1.' },
+    greasy: { name: 'Greasy Floor', pic: 'bananaSkin', text: 'Banana Skin spaces send you back 3, not 2.' },
+    windy: { name: 'Windy Night', pic: 'fart', text: 'Fart Boost spaces blow you forward 5, not 3.' },
     spicy: { name: 'Extra Spicy', pic: 'chilli', text: 'Mini-game winners get 1 extra space.' },
     brain: { name: 'Brain Food', pic: 'sushi', text: 'Quiz Bites are worth 1 extra space.' },
-    breakfast: { name: 'All-Day Breakfast', pic: 'pancakes', text: 'Last place gets a free card at the end of every round.' },
+    breakfast: { name: 'All-Day Breakfast', pic: 'pancakes', text: 'Last place gets a free power after every round.' },
     chaos: { name: 'Misfortune Monday', pic: 'wheel', text: 'Loads more Wheel spaces.' },
     boxes: { name: 'Takeaway Tuesday', pic: 'kebab', text: 'Loads more Snack Boxes.' },
     fights: { name: 'Fight Club Sandwich', pic: 'forkknife', text: 'Loads more Food Fights.' },
     arcade: { name: 'Arcade Night', pic: 'gamepad', text: 'Loads more Mini-Games.' }
   };
+
+  // Spaces won for coming 1st, 2nd and 3rd in a mini-game with n players.
+  const podium = (n, special) => [(n > 2 ? 3 : 2) + (special === 'spicy' ? 1 : 0), n > 3 ? 2 : n > 2 ? 1 : 0, n > 4 ? 1 : 0].filter(Boolean);
+  const prizes = (n, special, teams) => teams ? `The winning team moves ${special === 'spicy' ? 3 : 2} each.` : podium(n, special).map((x, i) => (i ? ['', 'second', 'third'][i] : 'First place moves') + ' ' + x).join(', ') + '.';
+
+  /* Everything there is to know about a space: who joins in (tag), what happens (text) and what it is worth (win).
+     o: name = whose space it is (nobody = yours), n = how many are playing, special = today's special, teams. */
+  function tell(type, o = {}) {
+    const N = o.name, me = !N, n = o.n || 3, x = o.special === 'brain' ? 1 : 0, you = (a, b) => me ? a : N + ' ' + b, solo = me ? 'Just you' : 'Just ' + N;
+    switch (type) {
+      case 'quiz': return { tag: 'Everybody answers', text: 'One question for everyone.', win: `Get it right and ${you('you move', 'moves')} ${2 + x}, everyone else ${1 + x}.` };
+      case 'feast': return { tag: 'Everybody answers', text: `${you('You pick', 'picks')} a topic. Then it's three questions for everyone.`, win: 'Move 1 space for every right answer.' };
+      case 'duel': return { tag: (me ? 'You' : N) + ' v a rival', text: `${you('Pick', 'picks')} a rival and a topic. Three questions each.`, win: `Winner goes forward 3, loser goes back 2. ${me ? 'Get all three right and you move double your last roll!' : `All three right and ${N} moves double.`}` };
+      case 'mini': return { tag: 'Everybody plays', text: 'A quick game for everybody. You get to read the rules first.', win: prizes(n, o.special, o.teams) };
+      case 'risk': return { tag: solo, text: `${you('Choose', 'chooses')} an easy, medium or hard question.`, win: 'Right: forward 1, 3 or 5. Wrong: back 1, 2 or 3.' };
+      case 'wheel': return { tag: 'Could be anybody', text: me ? 'Spin it and see who suffers.' : `${N} spins it. Somebody is going to suffer.`, win: 'It can help you, hurt you or hit everybody.' };
+      case 'boost': return { tag: 'Lucky!', text: `A mighty fart blows ${me ? 'you' : N} forward ${o.special === 'windy' ? 5 : 3} spaces.` };
+      case 'slip': return { tag: 'Unlucky!', text: `${you('You slide', 'slides')} back ${o.special === 'greasy' ? 3 : 2} spaces.` };
+      case 'loo': return { tag: 'Unlucky!', text: `${you('You are', 'is')} stuck on the toilet. ${me ? 'Your' : 'Their'} next roll can only be 1 to 3.` };
+      case 'card': return { tag: solo, text: `${you('You get', 'gets')} a power to keep.`, win: 'Play it at the start of your turn, before you roll.' };
+      case 'finish': return { tag: 'The end!', text: 'All the junk food you can eat. But first you have to get past Tiny, the bouncer.', win: 'Get 2 of his 3 questions right and you win.' };
+    }
+    return { tag: '', text: '' };
+  }
+  const told = t => t.text.length + (t.win || '').length;   // letters to read
 
   // Spaces from start to finish: minutes wanted and number of players in, board length out.
   // The numbers come from thousands of simulated games (tools/sim.js).
@@ -88,6 +116,8 @@ const Rules = (() => {
   // Playing with others, this is how long everybody waits for the last person to tap.
   const PATIENCE = 30000;
 
-  return { MAX_PLAYERS, HAND, PACE, reading, THINK, SLOW, PATIENCE, CARDS, NORMAL, LOO, SPACES, WHEEL, SPECIALS, LENGTHS, boardSize, events, travel, STEP };
+  // Somebody already there? Jump up, sit on them for a moment, slide off. This much longer.
+  const SIT = 1950;
+  return { MAX_PLAYERS, HAND, PACE, reading, THINK, SLOW, PATIENCE, KINDS, CARDS, podium, prizes, tell, told, NORMAL, LOO, SPACES, WHEEL, SPECIALS, LENGTHS, boardSize, events, travel, STEP, SIT };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;

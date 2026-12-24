@@ -58,10 +58,10 @@ const robot = () => {
     if (now - at > 75000 && sc.k !== 'over' && !R.stuck) R.stuck = sc.k + ' ' + JSON.stringify(sc).slice(0, 300);
     if (now - at > 700 && !R['a' + k]) { R['a' + k] = 1; const was = JSON.stringify(R.bad); try { R.audit(); } catch (e) { bad('audit crashed', e.message); } if (JSON.stringify(R.bad) !== was) { R.bad = JSON.parse(was); R.hold = 14; } }
     if (R.hold) { if (--R.hold) return; try { R.audit(); } catch (e) { bad('audit crashed', e.message); } }
-    if (Mini.cur && document.body.classList.contains('in-mini')) return poke();
+    if (Mini.cur && document.body.classList.contains('in-mini')) { if (document.body.classList.contains('trying')) { R.trying = (R.trying || 0) + 1; if (R.trying > 26) { R.trying = 0; R.log.practised = (R.log.practised || 0) + 1; return void press($('[data-do=stoptry]')); } } return poke(); }
     if (now - at < wait || sc.k === 'over') return;
     if ($('#dock [data-do=cardback]')) return void press(Math.random() < .85 && $('#dock [data-do=usecard]') || $('#dock [data-do=cardback]'));
-    if (sc.k === 'turn' && Math.random() < .7 && go('#dock button.card:not([data-off])')) return;
+    if (sc.k === 'turn' && Math.random() < .7 && go('#dock .pow [data-do=usecard]')) return; if (sc.k === 'mini' && Math.random() < .12 && go('#dock [data-do=tryit]')) return; if (sc.k === 'intro' && Math.random() < .1 && go('#dock [data-do=know]')) return;
     const s = sc.k === 'guess' && !sc.rev && $('[data-slide=guess]');
     if (s && !s.dataset.done) { s.dataset.done = 1; s.value = Math.round(Math.random() * 1000); s.dispatchEvent(new Event('input', { bubbles: true })); return; }
     go('#dock .an, #dock .pick, #dock .dice .b, #dock [data-do=spin], #dock [data-do=lock], #dock [data-do=ready], #dock .next:not(.done)');

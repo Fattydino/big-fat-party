@@ -20,7 +20,7 @@ const Sprites = (() => {
   // pose: 'idle' | 'happy' | 'sad' | 'shock' | 'eat' | 'roll' ; view 'full' or 'face'
   function person(id, pose = 'idle', view = 'full') {
     const k = id + pose + view; if (people[k]) return people[k]; if (!ready) return document.createElement('canvas');
-    const p = new People.Person(id); p.nextTug = 99; p.blink = 9; p.t = 1; p.look = [0, 0]; p.lookT = 99; p.shadow.visible = false;
+    const p = new People.Person(id, { calm: true }); p.nextTug = 99; p.blink = 9; p.t = 1; p.look = [0, 0]; p.lookT = 99; p.shadow.visible = false;
     if (pose === 'roll') { p.pose.tuck = 1; } else if (pose !== 'idle') p.setMood(pose, 99);
     const T = { happy: .33, sad: .9, shock: .5, eat: .17, idle: .1, roll: .4 }[pose] || .3; for (let i = 0; i < T * 60; i++) p.update(1 / 60);
     if (pose === 'happy') p.root.position.y = 0;

@@ -3,7 +3,7 @@ const { open } = require('./play.js'), fs = require('fs'), path = require('path'
 (async () => {
   const [, , who = 'baz', mood = 'shock'] = process.argv, g = await open({ w: 600, h: 600, tag: 'icon' }); await g.until(() => typeof UI !== 'undefined' && UI.view === 'home');
   const url = await g.ev(([who, mood]) => {
-    const N = 512, p = new People.Person(who); p.nextTug = 99; p.blink = 9; p.t = 1; p.look = [0, 0]; p.lookT = 99; p.shadow.visible = false; if (mood !== 'idle') p.setMood(mood, 99); for (let i = 0; i < 30; i++) p.update(1 / 60);
+    const N = 512, p = new People.Person(who, { calm: true }); p.nextTug = 99; p.blink = 9; p.t = 1; p.look = [0, 0]; p.lookT = 99; p.shadow.visible = false; if (mood !== 'idle') p.setMood(mood, 99); for (let i = 0; i < 30; i++) p.update(1 / 60);
     const box = new THREE.Box3(new THREE.Vector3(-1.0, .95, -.8), new THREE.Vector3(1.0, 2.95, .9)), man = Sprites.snap(p.root, { yaw: .16, pitch: .05, zoom: 1.22, box, size: 1024 });
     const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.fillStyle = '#ff4f8f'; x.fillRect(0, 0, N, N); x.save(); x.translate(N / 2, N * .55);
     for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#ffc81f' : '#ffe066'; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, N, i / 16 * U.TAU, (i + 1) / 16 * U.TAU + .004); x.fill(); } x.restore();

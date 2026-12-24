@@ -1,7 +1,7 @@
 /* Every noise in the game is made from scratch here: voices, wind, brass band. No sound files needed. */
 const Sound = (() => {
   const SR = 24000, TAU = Math.PI * 2, sin = Math.sin, exp = Math.exp, R = Math.random, clamp = U.clamp;
-  let ac = null, master, bus = {}, live = 0, on = { music: true, sfx: true }, vol = { music: .5, sfx: .95 }, cache = new Map(), queue = [];
+  let ac = null, master, bus = {}, live = 0, on = { music: true, sfx: true, breath: true }, vol = { music: .4, sfx: .95 }, cache = new Map();
 
   // ---- tiny synth toolkit --------------------------------------------------------
   const arr = s => new Float32Array(Math.max(8, Math.ceil(s * SR)));
@@ -28,7 +28,52 @@ const Sound = (() => {
   const hz = v => 128 * Math.pow(v, 1.12), size = v => clamp(.8 + .19 * v, .84, 1.17);
   const say = (v, o) => { const b = hz(v), f = typeof o.f === 'number' ? o.f * b : o.f.map(p => [p[0], p[1] * b]); return norm(voice(Object.assign({}, o, { f, size: size(v) })), o.peak || .85); };
 
+  // ---- out of breath ------------------------------------------------------------------
+  /* Enormous people who have just climbed one stair. Every gasp is built from the same few things:
+     air = wind rushing down a throat, tone = the whistle in a bad chest, bits = something loose rattling about down there, throat = the groan behind it. */
+  function air(dur, V, g, sz = 1, o = {}) {
+    const n = Math.ceil(dur * SR), out = new Float32Array(n), G = pts(g), W = [1, .62, .3, .16], bw = [190, 230, 340, 520], st = W.map(() => [0, 0]), F = o.flap ? pts(o.flap) : null; let co = null, ph = 0, hit = 1, jit = 1;
+    for (let i = 0; i < n; i++) {
+      const t = i / SR; if (i % 48 === 0) { let k = 0; while (k < V.length - 2 && t > V[k + 1][0]) k++; const A = VOW[V[k][1]], b = V[k + 1] || V[k], B = VOW[b[1]], u = V[k + 1] ? clamp((t - V[k][0]) / Math.max(1e-6, b[0] - V[k][0])) : 0; co = A.map((f, j) => reson(Math.min(SR * .45, (f + (B[j] - f) * u) * sz), bw[j] * (o.wide || 1))); }
+      const w = R() * 2 - 1; let x = 0; for (let j = 0; j < 4; j++) { const q = st[j], c = co[j], y = c[0] * w + c[1] * q[0] + c[2] * q[1]; q[1] = q[0]; q[0] = y; x += y * W[j]; }
+      if (F) { ph += F(t) * jit / SR; if (ph >= 1) { ph -= 1; hit = .5 + .5 * R(); jit = 1 + (R() - .5) * .45; } x *= hit * ((o.shut || 0) + (1 - (o.shut || 0)) * exp(-ph * (o.snap || 5)) * Math.min(1, ph * 14)); }
+      out[i] = x * G(t);
+    }
+    return norm(out, .9, .004);
+  }
+  function tone(dur, f, g, o = {}) { const n = Math.ceil(dur * SR), out = new Float32Array(n), F = pts(f), G = pts(g), h = o.h || [1, .34, .16], fl = o.fl || 11, P = [0, R() * 6, 0]; let dr = 0, dw = 0; for (let i = 0; i < n; i++) { const t = i / SR; if (i % 240 === 0) dw = (R() - .5) * (o.wob || .05); dr += (dw - dr) * .004; const q = F(t) * (1 + dr + .018 * sin(TAU * 6.3 * t)); P[0] += TAU * q / SR; P[1] += TAU * q * 1.475 / SR; let x = 0; for (let k = 0; k < h.length; k++) x += h[k] * sin(P[0] * (k + 1)); out[i] = (x + .5 * sin(P[1])) * G(t) * (.62 + .38 * sin(TAU * fl * (1 + .3 * sin(t * 5)) * t)) * (.86 + .28 * R()); } return norm(out, .9, .008); }
+  function bits(dur, rate, f0, f1, g) { const o = arr(dur), G = pts(g), n = Math.round(dur * rate); for (let k = 0; k < n; k++) { const at = R() * (dur - .02), f = f0 * Math.pow(f1 / f0, R()), a = (.3 + .7 * R()) * G(at), d = 130 + R() * 260, i0 = Math.floor(at * SR), w = TAU * f / SR; for (let i = 0; i < SR * .016 && i0 + i < o.length; i++) o[i0 + i] += a * sin(w * i) * exp(-i / SR * d); } return norm(o, .9, .002); }
+  const throat = (v, o) => { const b = hz(v), f = typeof o.f === 'number' ? o.f * b : o.f.map(p => [p[0], p[1] * b]); return norm(voice(Object.assign({}, o, { f, size: size(v) })), .9); };
+  // Mix the ingredients, then squash them: a hiss with its peaks shaved off carries over a brass band, even out of a phone.
+  function brew(dur, ...l) { const o = arr(dur); for (const [b, g, at] of l) mixIn(o, b, at || 0, g); const w = Math.floor(.06 * SR); let m = 1e-6; for (let i = 0; i + w <= o.length; i += w >> 1) { let q = 0; for (let k = i; k < i + w; k++) q += o[k] * o[k]; m = Math.max(m, q); } const k = .5 / Math.sqrt(m / w); for (let i = 0; i < o.length; i++) o[i] = Math.tanh(o[i] * k); return norm(o, .95, .003); }
+  const at = (d, l) => l.map(p => [p[0] * d, p[1]]);   // write shapes as fractions of the whole breath
+
+  // d = how long it lasts. In: gasp, wheeze, snort, stutter, rattle.
+  const IN = [
+    (v, d) => brew(d, [air(d, at(d, [[0, 'uh'], [.5, 'a'], [1, 'ae']]), at(d, [[0, 0], [.1, .4], [.78, 1], [.93, .9], [1, 0]]), size(v)), 1], [throat(v, { dur: d, f: at(d, [[0, 1.7], [.6, 2.7], [1, 3.5]]), v: at(d, [[0, 'uh'], [1, 'a']]), g: at(d, [[0, 0], [.2, .3], [.85, 1], [1, 0]]), rough: .42, h: .7, q: 1 }), .95]),
+    (v, d) => { const f = 640 * Math.pow(v, .5); return brew(d, [air(d, at(d, [[0, 'u'], [1, 'i']]), at(d, [[0, 0], [.3, .6], [.85, 1], [1, 0]]), size(v), { wide: 1.4 }), .75], [tone(d, at(d, [[0, f], [.5, f * 1.22], [1, f * 1.62]]), at(d, [[0, 0], [.2, .7], [.85, 1], [1, 0]]), { fl: 13 }), .66]); },
+    (v, d) => brew(d, [air(d, at(d, [[0, 'er'], [.6, 'uh'], [1, 'ae']]), at(d, [[0, 0], [.12, .7], [.8, 1], [1, 0]]), size(v), { flap: at(d, [[0, 25], [.7, 33], [1, 27]]), snap: 4.2, shut: .06, wide: 1.3 }), 1], [throat(v, { dur: d, f: at(d, [[0, .42], [1, .52]]), v: at(d, [[0, 'er'], [1, 'uh']]), g: at(d, [[0, 0], [.2, 1], [.85, .9], [1, 0]]), rough: 1, h: .7, q: .9, wide: 1.8 }), .55]),
+    (v, d) => { const g = at(d, [[0, 0], [.05, .6], [.14, .35], [.18, .02], [.22, .02], [.27, .75], [.36, .45], [.41, .02], [.46, .02], [.52, .8], [.86, 1], [1, 0]]); return brew(d, [air(d, at(d, [[0, 'uh'], [.5, 'uh'], [1, 'a']]), g, size(v)), 1], [throat(v, { dur: d, f: at(d, [[0, 1.8], [.2, 2.2], [.24, 2], [.42, 2.5], [.48, 2.2], [1, 3.6]]), v: at(d, [[0, 'uh'], [1, 'a']]), g, rough: .4, h: .7, q: 1 }), .9]); },
+    (v, d) => brew(d, [air(d, at(d, [[0, 'o'], [.6, 'uh'], [1, 'er']]), at(d, [[0, 0], [.15, .7], [.85, 1], [1, 0]]), size(v), { flap: at(d, [[0, 15], [1, 19]]), snap: 1.6, shut: .4 }), .85], [bits(d, 95, 260 * v, 900 * v, at(d, [[0, .2], [.6, 1], [1, .5]])), .75], [tone(d, at(d, [[0, 390 * v], [1, 540 * v]]), at(d, [[0, 0], [.4, 1], [1, 0]]), { fl: 9 }), .2])
+  ];
+  // Out: huhhh, groan, leaking balloon, flapping lips, shaky sigh.
+  const OUT = [
+    (v, d) => brew(d, [air(d, at(d, [[0, 'a'], [.4, 'uh'], [1, 'u']]), at(d, [[0, 0], [.05, 1], [.35, .75], [1, 0]]), size(v)), 1], [throat(v, { dur: d, f: at(d, [[0, 1.5], [.25, 1.15], [1, .72]]), v: at(d, [[0, 'a'], [.5, 'uh'], [1, 'u']]), g: at(d, [[0, 0], [.04, 1], [.4, .5], [.75, .12], [1, 0]]), rough: .28, h: .6, q: at(d, [[0, 1.1], [.5, .6], [1, 0]]) }), 1.15]),
+    (v, d) => brew(d, [air(d, at(d, [[0, 'uh'], [1, 'er']]), at(d, [[0, 0], [.08, .8], [.5, .7], [1, 0]]), size(v)), .5], [throat(v, { dur: d, f: at(d, [[0, 1.12], [.2, 1.25], [1, .5]]), v: at(d, [[0, 'uh'], [.5, 'er'], [1, 'uh']]), g: at(d, [[0, 0], [.08, 1], [.7, .8], [1, 0]]), rough: at(d, [[0, .3], [.5, .7], [1, 1]]), h: .5 }), 1]),
+    (v, d) => { const f = 1180 * Math.pow(v, .5); return brew(d, [air(d, at(d, [[0, 'e'], [1, 'u']]), at(d, [[0, 0], [.06, 1], [.6, .5], [1, 0]]), size(v), { wide: 1.5 }), .6], [tone(d, at(d, [[0, f], [.3, f * .78], [.75, f * .5], [.9, f * .47], [1, f * .74]]), at(d, [[0, 0], [.06, 1], [.7, .6], [.93, .7], [1, 0]]), { fl: 17, wob: .16, h: [1, .5, .3, .15] }), .62]); },
+    (v, d) => brew(d, [air(d, at(d, [[0, 'uh'], [.5, 'a'], [1, 'uh']]), at(d, [[0, 0], [.05, 1], [.6, .8], [1, 0]]), size(v), { flap: at(d, [[0, 27], [.5, 22], [1, 14]]), snap: 5.5, shut: .1, wide: 1.6 }), 1], [throat(v, { dur: d, f: at(d, [[0, .95], [1, .6]]), v: at(d, [[0, 'uh'], [1, 'u']]), g: at(d, [[0, 0], [.05, .8], [.5, .5], [1, 0]]), rough: .6, h: .5 }), .34]),
+    (v, d) => { const g = []; for (let i = 0; i <= 14; i++) g.push([d * i / 14, (i % 2 ? 1 : .32) * (1 - Math.pow(i / 14, 1.6))]); g[0][1] = 0; return brew(d, [air(d, at(d, [[0, 'a'], [1, 'o']]), g, size(v)), 1], [throat(v, { dur: d, f: at(d, [[0, 1.75], [.5, 1.35], [1, .85]]), v: at(d, [[0, 'a'], [1, 'u']]), g, rough: .25, h: .8, q: at(d, [[0, 1], [1, .2]]) }), 1]); }
+  ];
+  const kuh = (v, s, k = 1) => { const d = .3 * s; return brew(d + .02, [noiseHit(.05, 1500 * size(v), 900, 1300, 60), .8], [air(d, at(d, [[0, 'a'], [1, 'uh']]), at(d, [[0, .7], [.06, 1], [.4, .45], [1, 0]]), size(v), { wide: 1.3 }), .9, .008], [throat(v, { dur: d, f: at(d, [[0, 2.1 * k], [.3, 1.6 * k], [1, 1.0]]), v: at(d, [[0, 'ae'], [.4, 'uh'], [1, 'u']]), g: at(d, [[0, 0], [.08, 1], [.45, .5], [1, 0]]), rough: .85, h: .6 }), .9, .01], [bits(d, 80, 500, 1500, at(d, [[0, 1], [1, .3]])), .3]); };
+  /* Funny turns. [seconds, sound]. people.js acts them out, so the moments when things happen are kept in Sound.FITS. */
+  const FITS = {
+    cough: { secs: 2.0, hits: [0, .34, .62], make: v => { const o = arr(2.0); mixIn(o, kuh(v, 1, 1), 0, 1); mixIn(o, kuh(v, .95, .92), .34, .95); mixIn(o, kuh(v, 1.15, .8), .62, 1); mixIn(o, IN[1](v, .6), 1.02, .8); mixIn(o, OUT[1](v, .42), 1.57, .6); return norm(o, .95); } },
+    last: { secs: 3.5, full: 1.15, go: 1.42, make: v => { const o = arr(3.5); mixIn(o, IN[3](v, 1.15), 0, 1); mixIn(o, throat(v, { dur: .22, f: [[0, 2.6], [.22, 2.9]], v: [[0, 'm'], [.22, 'm']], g: [[0, 0], [.03, 1], [.22, 0]], rough: 1, h: .1 }), 1.18, .3); mixIn(o, OUT[3](v, .8), 1.42, .85); mixIn(o, OUT[1](v, 1.05), 1.95, .9); mixIn(o, bits(1.2, 60, 240, 700, [[0, 1], [1.2, .2]]), 2.0, .4); mixIn(o, tone(.34, [[0, 820 * v], [.34, 1350 * v]], [[0, 0], [.05, 1], [.28, .8], [.34, 0]], { fl: 22, wob: .1 }), 3.08, .35); return norm(o, .95); } },
+    pant: { secs: 2.6, puffs: 7, step: .27, make: v => { const o = arr(2.6); for (let i = 0; i < 7; i++) mixIn(o, i % 2 ? OUT[0](v, .27) : IN[0](v, .25), i * .27, .55 + i * .06); mixIn(o, SFX.gulp[0](), 1.92, .5); mixIn(o, OUT[4](v, .55), 2.05, .9); return norm(o, .95); } }
+  };
+
   const VOX = {
+    in: [0, 1, 2, 3, 4].map(i => v => IN[i](v, SHORT[0])), out: [0, 1, 2, 3, 4].map(i => v => OUT[i](v, SHORT[1])),   // a quick puff, for the mini-games
     groan: [
       v => say(v, { dur: 1.25, f: [[0, .95], [.3, 1.18], [1.25, .66]], v: [[0, 'uh'], [.5, 'er'], [1.25, 'uh']], g: [[0, 0], [.09, 1], [.8, .7], [1.25, 0]], rough: [[0, .1], [.6, .35], [1.2, .95]], h: .1 }),
       v => say(v, { dur: 1.35, f: [[0, .9], [.5, 1.3], [1.35, .8]], v: [[0, 'o'], [.6, 'a'], [1.35, 'u']], g: [[0, 0], [.14, 1], [.9, .75], [1.35, 0]], vib: [5, .02], h: .09 }),
@@ -38,9 +83,6 @@ const Sound = (() => {
     ],
     oof: [v => say(v, { dur: .36, f: [[0, 1.45], [.36, .7]], v: [[0, 'uh'], [.36, 'u']], g: [[0, 0], [.02, 1], [.16, .55], [.36, 0]], h: [[0, .1], [.36, .7]], rough: .3 }), v => say(v, { dur: .3, f: [[0, 1.2], [.3, .8]], v: [[0, 'u'], [.3, 'uh']], g: [[0, 0], [.03, 1], [.3, 0]], h: .2, rough: .4 })],
     strain: [v => say(v, { dur: .95, f: [[0, 1.1], [.95, 1.75]], v: [[0, 'm'], [.5, 'i'], [.95, 'm']], g: [[0, 0], [.1, .55], [.8, 1], [.95, 0]], rough: .85, vib: [11, .03], h: .05 }), v => say(v, { dur: .8, f: [[0, 1.3], [.5, 1.5], [.8, 1.2]], v: [[0, 'er'], [.8, 'm']], g: [[0, 0], [.08, .7], [.6, 1], [.8, 0]], rough: .9, h: .05 })],
-    // Heavy breathing: a wheezy whistle on the way in, a tired "huhhh" on the way out.
-    out: [0, 1, 2].map(k => v => say(v, { dur: .5 + k * .06, f: [[0, 1.05 + k * .1], [.5, .78]], v: [[0, 'uh'], [.5, k === 1 ? 'o' : 'u']], g: [[0, 0], [.06, 1], [.28, .55], [.5 + k * .06, 0]], h: 1.5, q: [[0, .3 - k * .1], [.2, .16], [.5, 0]], rough: .5, wide: 1.6, peak: .8 })),
-    in: [0, 1, 2].map(k => v => { const a = say(v, { dur: .46, f: 1, v: [[0, 'u'], [.2, 'er'], [.46, 'i']], g: [[0, 0], [.2, .7], [.38, 1], [.46, 0]], h: 1.6, q: 0, wide: 2, peak: .6 }), w = 620 * Math.pow(v, .4) * (1 + k * .16); let p = 0, q = 0; for (let i = 0; i < a.length; i++) { const t = i / SR, u = t / .46, f = w * (1 + .35 * u + .05 * sin(TAU * 13 * t)); p += f / SR; q += f * 1.47 / SR; a[i] += (sin(TAU * p) * .16 + sin(TAU * q) * .09) * Math.max(0, sin(Math.PI * u)) * (.55 + .45 * sin(TAU * (21 + k * 4) * t)) * (.8 + R() * .4); } return norm(a, .7); }),
     laugh: [v => { const o = arr(1.35); for (let i = 0; i < 6; i++) mixIn(o, say(v, { dur: .17, f: [[0, 1.65 - i * .1], [.17, 1.25 - i * .08]], v: [[0, 'o'], [.17, 'uh']], g: [[0, 0], [.04, 1], [.17, 0]], h: [[0, .9], [.06, .12], [.17, .5]] }), i * .2, 1 - i * .1); return norm(o); }, v => { const o = arr(1.2); for (let i = 0; i < 7; i++) mixIn(o, say(v, { dur: .13, f: [[0, 2.1 - i * .09], [.13, 1.7 - i * .08]], v: [[0, 'e'], [.13, 'uh']], g: [[0, 0], [.03, 1], [.13, 0]], h: [[0, 1], [.05, .1], [.13, .4]] }), i * .15, 1 - i * .09); return norm(o); }],
     cry: [v => say(v, { dur: 1.5, f: [[0, 1.6], [.3, 2.5], [.8, 2.1], [1.1, 2.3], [1.5, 1.4]], v: [[0, 'uh'], [.25, 'a'], [.9, 'ae'], [1.5, 'uh']], g: [[0, 0], [.12, 1], [.75, .8], [.85, .35], [1, .9], [1.5, 0]], vib: [6.5, .06], h: .08 })],
     yell: [v => say(v, { dur: .85, f: [[0, 1.5], [.12, 2.9], [.85, 1.5]], v: [[0, 'uh'], [.1, 'a'], [.85, 'a']], g: [[0, 0], [.04, 1], [.5, .8], [.85, 0]], vib: [7, .035], rough: .15, h: .08 }), v => say(v, { dur: .7, f: [[0, 2.2], [.2, 2.6], [.7, 1.2]], v: [[0, 'e'], [.2, 'ae'], [.7, 'uh']], g: [[0, 0], [.03, 1], [.4, .7], [.7, 0]], rough: .3, h: .1 })],
@@ -151,11 +193,34 @@ const Sound = (() => {
   function sfx(name, o = {}) { if (!ok() || !on.sfx || live > 34) return; const l = SFX[name]; if (!l) return; const t = performance.now(); if (t - (lastAt[name] || 0) < (o.gap == null ? 45 : o.gap)) return; lastAt[name] = t; const i = o.i == null ? Math.floor(R() * l.length) : o.i % l.length; fire(buffer('s' + name + i, l[i]), bus.sfx, (o.v == null ? .6 : o.v), o.at ? ac.currentTime + o.at : 0, (o.r || 1) * (o.exact ? 1 : .96 + R() * .08), 0, o.pan || 0); }
   function vox(kind, char, o = {}) { if (!ok() || !on.sfx || live > 26) return; const l = VOX[kind]; if (!l) return; const v = (People.byId[char] || {}).voice || 1, i = Math.floor(R() * l.length); fire(buffer('v' + kind + i + ':' + v, () => l[i](v)), bus.sfx, o.v == null ? .5 : o.v, 0, .94 + R() * .12, 0, o.pan || 0); }
   function talk(char, text, o = {}) { if (!ok() || !on.sfx) return; const v = (People.byId[char] || {}).voice || 1, a = babble(v, text.length, /\?$/.test(text) ? 'ask' : ''), b = ac.createBuffer(1, a.length, SR); b.getChannelData(0).set(a); fire(b, bus.sfx, o.v == null ? .3 : o.v, 0, 1, 0, o.pan || 0); return a.length / SR; }
-  let breaths = 0; function breathe(char, out, k, pan) { if (!ok() || !on.sfx || breaths > 2) return; const v = (People.byId[char] || {}).voice || 1, kind = out ? 'out' : 'in', i = Math.floor(R() * 3); breaths++; setTimeout(() => breaths--, 380); fire(buffer('v' + kind + i + ':' + v, () => VOX[kind][i](v)), bus.sfx, clamp(k, .1, 1.1) * (out ? .5 : .32), 0, .95 + R() * .1 + Math.min(.25, k * .16), 0, pan || 0); }
+  /* One breath. secs = how long the chest takes to go up or down, so that you hear what you see. Everybody has a favourite way of
+     nearly dying (wind: [in, out] in people.js), with a few of the others thrown in. lead = the one we are listening to. */
+  let wind = []; const LONG = [.95, 1.2], SHORT = [.52, .66], fitting = {};
+  const gust = (v, out, i, long) => ['w' + out + i + long + ':' + v, () => (out ? OUT : IN)[i](v, (long ? LONG : SHORT)[out])];
+  function breathe(char, out, k, pan, secs, lead) {
+    if (!ok() || !on.sfx || !on.breath) return; const t = ac.currentTime; wind = wind.filter(x => x > t); if (wind.length > (lead ? 4 : 2)) return; const p = People.byId[char] || {}, v = p.voice || 1; out = out ? 1 : 0; if (fitting[char] > t) return;
+    const long = secs > (out ? .86 : .7) ? 1 : 0, len = (long ? LONG : SHORT)[out]; let i = R() < .6 && p.wind ? p.wind[out] : Math.floor(R() * 5), g = gust(v, out, i, long); if (!cache.has(g[0]) && R() < .7) { const l = [0, 1, 2, 3, 4].map(j => gust(v, out, j, long)).filter(x => cache.has(x[0])); if (l.length > 1) g = l[Math.floor(R() * l.length)]; }
+    const rate = clamp(len / Math.max(.2, secs * 1.04), .82, 1.28), n = len / rate; wind.push(t + n * .85); fire(buffer(...g), bus.sfx, k * (out ? 1 : .82), 0, rate * (.97 + R() * .06), 0, pan || 0); if (k > .42) duck(clamp(1.1 - k * .66, .45, .9), n * .8);
+  }
+  // A funny turn: 'cough', 'last' (surely this is the last one) or 'pant'.
+  function fit(char, kind, k, pan) { const f = FITS[kind]; if (!f || !ok() || !on.sfx || !on.breath) return; const v = (People.byId[char] || {}).voice || 1; fitting[char] = ac.currentTime + f.secs; fire(buffer('f' + kind + ':' + v, () => f.make(v)), bus.sfx, k, 0, .97 + R() * .06, 0, pan || 0); if (k > .4) duck(.55, f.secs * .8); }
+  /* Real words, from js/clips.js, which is fetched when a game starts. SAYS: which of the shouters somebody is and how fast to play it, then the same for the
+     close-up, then when the second half (NOI) starts in that clip. Fast ones start a touch later, so that a crowd still says every word together. */
+  const SAYS = { king: [0, .92, 0, .86], santa: [0, .9, 0, .84], tiny: [0, .88, 0, .8], gordo: [2, .93, 0, .92], chonk: [1, .93, 1, .9], derek: [2, 1, 1, .95], baz: [3, .97, 0, 1], kev: [3, 1.04, 1, 1.05], terry: [1, 1.05, 1, 1.1], roxy: [4, 1.04, 2, 1.05], nana: [4, .95, 2, .94], pud: [5, 1.03, 3, 1.04], bruce: [5, 1.1, 3, 1.16] }, NOI = [.55, .64, .66, .58], clips = {}; let fetched = 0;
+  const said = (kind, char) => { const s = SAYS[char] || SAYS.baz; return kind === 'shane' ? { i: s[0], r: s[1] } : { i: s[2], r: s[3], noi: NOI[s[2]] / s[3] }; };
+  function clipsIn() {
+    if (!ac || fetched) return; fetched = 1; const go = () => { for (const k in Clips) Clips[k].forEach((b, i) => { const s = atob(b), a = new Uint8Array(s.length); for (let j = 0; j < s.length; j++) a[j] = s.charCodeAt(j); try { const p = ac.decodeAudioData(a.buffer, x => { clips[k + i] = x; }, () => {}); if (p && p.catch) p.catch(() => {}); } catch (e) { /* the made-up voices will do */ } }); };
+    if (window.Clips) return go(); const s = document.createElement('script'); s.src = 'js/clips.js' + Bank.V; s.onload = go; s.onerror = () => { fetched = 0; }; document.head.appendChild(s);
+  }
+  function clip(kind, char, o = {}) { if (!ok() || !on.sfx) return false; const q = said(kind, char), b = clips[kind + q.i]; if (!b) return false; const v = o.v == null ? .8 : o.v, t = ac.currentTime + .13 + (kind === 'shane' ? .85 * (1 - 1 / q.r) : -.1); fire(b, bus.sfx, v, t, q.r, 0, o.pan || 0); if (o.echo) for (const [d, k] of [[.19, .24], [.4, .11]]) fire(b, bus.sfx, v * k, t + d, q.r, 0, -(o.pan || 0)); return true; }
+  // The band plays quieter for a moment.
+  function duck(to, secs) { const g = ac && bus.duck && bus.duck.gain, t = g && ac.currentTime; if (!g) return; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, .05); g.setTargetAtTime(1, t + Math.max(.12, secs), .22); }
+  // Get somebody's noises ready before they are needed, a bit at a time, so that nothing stutters.
+  const want = []; function warm(char) { const v = (People.byId[char] || {}).voice || 1, w = (People.byId[char] || {}).wind || [0, 0]; for (const long of [1, 0]) for (const i of [w, [0, 1], [2, 3], [4, 0], [1, 2], [3, 4]]) for (const out of [0, 1]) { const g = gust(v, out, i[out], long); if (!cache.has(g[0]) && !want.some(x => x[0] === g[0])) want.push(g); } for (const k in FITS) { const g = ['f' + k + ':' + v, () => FITS[k].make(v)]; if (!cache.has(g[0]) && !want.some(x => x[0] === g[0])) want.push(g); } }
 
   // ---- unlocking: browsers only allow sound after a tap ------------------------------------------------------
   function unlock() {
-    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { ac = new C({ latencyHint: 'interactive' }); } catch (e) { try { ac = new C(); } catch (e2) { return; } } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ } master = ac.createDynamicsCompressor(); master.threshold.value = -12; master.ratio.value = 6; master.attack.value = .004; master.release.value = .16; const g = ac.createGain(); g.gain.value = .92; master.connect(g); g.connect(ac.destination); for (const k of ['music', 'sfx']) { bus[k] = ac.createGain(); bus[k].gain.value = on[k] ? vol[k] : 0; bus[k].connect(master); } setInterval(pump, 70); }
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { ac = new C({ latencyHint: 'interactive' }); } catch (e) { try { ac = new C(); } catch (e2) { return; } } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ } master = ac.createDynamicsCompressor(); master.threshold.value = -12; master.ratio.value = 6; master.attack.value = .004; master.release.value = .16; const g = ac.createGain(); g.gain.value = .92; master.connect(g); g.connect(ac.destination); bus.duck = ac.createGain(); bus.duck.connect(master); for (const k of ['music', 'sfx']) { bus[k] = ac.createGain(); bus[k].gain.value = on[k] ? vol[k] : 0; bus[k].connect(k === 'music' ? bus.duck : master); } setInterval(pump, 70); }
     if (ac.state !== 'running') ac.resume().catch(() => {}); const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);
   }
   function set(k, v) { on[k] = !!v; if (bus[k]) bus[k].gain.setTargetAtTime(v ? vol[k] : 0, ac.currentTime, .05); }
@@ -206,7 +271,7 @@ const Sound = (() => {
   function missing(p, c) { const seen = new Set(), out = []; for (const e of c.ev) { const n = note(e, p.tr, p.step); if (!seen.has(n.key) && !cache.has(n.key)) { seen.add(n.key); out.push(n); } } return out; }
   function fadeOut(p, s = .3) { if (!p) return; const g = p.g.gain, t = ac.currentTime; p.dead = 1; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + s); setTimeout(() => p.g.disconnect(), s * 1000 + 2500); }
   function pump() {
-    const p = M.cur; if (!p || !ok()) return; if (!on.music) { p.at = 0; return; } const t0 = performance.now(); while (p.jobs.length && performance.now() - t0 < 14) { const n = p.jobs.shift(); buffer(n.key, n.make); } if (p.jobs.length) return; if (p.later.length) { const n = p.later.shift(); buffer(n.key, n.make); }
+    const p = M.cur; if (!ok()) return; if (want.length && (!p || !p.jobs.length)) { const w = want.shift(); if (!cache.has(w[0])) buffer(...w); } if (!p) return; if (!on.music) { p.at = 0; return; } const t0 = performance.now(); while (p.jobs.length && performance.now() - t0 < 14) { const n = p.jobs.shift(); buffer(n.key, n.make); } if (p.jobs.length) return; if (p.later.length) { const n = p.later.shift(); buffer(n.key, n.make); }
     const now = ac.currentTime; if (!p.at || p.at < now - .6) { p.at = now + .06; p.i = 0; p.g.gain.cancelScheduledValues(now); p.g.gain.setValueAtTime(0, now); p.g.gain.linearRampToValueAtTime(p.vol, now + .25); p.pos = 0; }
     const half = p.sw ? 2 : 0; for (let guard = 0; guard < 400; guard++) {
       const e = p.c.ev[p.i]; if (!e) { if (p.once) { M.cur = null; p.dead = 1; return; } p.at += (p.c.len - p.pos) * p.step / p.rate; p.pos = 0; p.i = 0; p.loop++; if (p.next && !p.later.length) { p.c = p.next; p.next = null; } if (!p.next && p.t.leads && p.t.leads.length > 1) { const [c, l] = arrange(p.t, p.lead); p.next = c; p.lead = l; p.later = missing(p, c); } if (p.at > now + .4) return; continue; }
@@ -215,5 +280,5 @@ const Sound = (() => {
   }
   const speed = k => { if (M.cur) M.cur.rate = M.cur.base * k; };
   const Tunes = {};
-  return { unlock, sfx, vox, talk, breathe, play, stop: (s) => { fadeOut(M.cur, s); M.cur = null; M.want = null; }, speed, set, on, Tunes, get playing() { return M.cur && M.cur.name; }, get want() { return M.want; }, get ready() { return !!ac && ac.state === 'running'; }, _: { SFX, VOX, INS, DR, GAIN, compile, note, babble, SR, midi, mixIn, norm, arr } };
+  return { unlock, sfx, vox, talk, breathe, fit, warm, clip, clipsIn, said, FITS, play, stop: (s) => { fadeOut(M.cur, s); M.cur = null; M.want = null; }, speed, set, on, Tunes, get playing() { return M.cur && M.cur.name; }, get want() { return M.want; }, get ready() { return !!ac && ac.state === 'running'; }, _: { SFX, VOX, IN, OUT, LONG, SHORT, INS, DR, GAIN, compile, note, babble, SR, midi, mixIn, norm, arr } };
 })();

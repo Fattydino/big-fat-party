@@ -7,7 +7,7 @@
   const sign = (lines, w, h, bg) => { const o = new THREE.Group(), t = World.signTex(lines, bg), b = new THREE.Mesh(rbox(w + .3, h + .3, .26, .13, 2), Look.make({ color: '#ffd21f' })), f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, fog: false })); f.position.z = .14; b.castShadow = true; o.add(b, f); return o; };
   // Take over a character: fn(actor, pose, dt) runs every frame instead of the usual standing about.
   const drive = (a, fn) => { a.person.busy = true; a.person.tug = -1; a.person.hemPull = 0; a.job = dt => { fn(a, a.person.pose, dt); return false; }; };
-  const release = a => { a.job = null; a.person.busy = false; const q = a.person.pose; q.rollX = q.tuck = q.hop = q.lean = q.squash = q.twist = q.step = 0; };
+  const release = a => { a.job = null; a.calm(); };
   // The bouncing arrow over your own head.
   const arrow = () => { const m = new THREE.Mesh(merge([part(cone(.3, .5, 4), '#ffd21f', { r: [PI, PI / 4, 0], p: [0, .25, 0] }), part(rbox(.22, .34, .22, .06, 1), '#ffd21f', { p: [0, .62, 0] })]), Look.mats.food); m.visible = false; return m; };
   const point = (m, dt, up = 0) => { const a = Stage.me && Stage.actor(Stage.me); m.visible = !!a && !Stage.gagging; if (!a) return; m.userData.t = (m.userData.t || 0) + dt; m.position.set(a.pos.x, a.pos.y + (a.person.topY + .55 + (a.char === 'derek' || a.char === 'king' ? .35 : 0)) * a.s / a.person.root.scale.y * 1 + sin(m.userData.t * 6) * .12 + up, a.pos.z); m.rotation.y += dt * 3; m.scale.setScalar(.8); };

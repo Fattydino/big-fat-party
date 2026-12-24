@@ -3,7 +3,7 @@
    Guest = a window onto somebody else's room.
    Both give the screens the same things: L (lobby), S (game), me, answer(), clock() and events. */
 const Room = (() => {
-  const VER = 2, COL = ['#ff3b4e', '#22a8ff', '#ffb800', '#2fbf55', '#8b4dff', '#ff7a1f', '#ff5fae', '#10bfae'], TEAM = [{ name: 'Team Burger', color: '#ff3b4e', pic: 'burger' }, { name: 'Team Pizza', color: '#22a8ff', pic: 'pizza' }], LIMIT = Rules.MAX_PLAYERS, QUIET = 11000;
+  const VER = 3, COL = ['#ff3b4e', '#22a8ff', '#ffb800', '#2fbf55', '#8b4dff', '#ff7a1f', '#ff5fae', '#10bfae'], TEAM = [{ name: 'Team Burger', color: '#ff3b4e', pic: 'burger' }, { name: 'Team Pizza', color: '#22a8ff', pic: 'pizza' }], LIMIT = Rules.MAX_PLAYERS, QUIET = 11000;
   const now = () => performance.now(), say = (pool, r) => Lines.say(pool, r), cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
   const people = () => People.LIST.filter(c => c.id !== 'santa' || Bank.season());
   const colorOf = (L, p) => L.set.mode === 'teams' ? TEAM[p.team] ? TEAM[p.team].color : '#888' : COL[Math.max(0, L.players.indexOf(p)) % COL.length];
@@ -105,7 +105,7 @@ const Room = (() => {
       E.run().catch(e => { console.error(e); if (this.on.crash) this.on.crash(e); });
     }
     save(j) { if (!j) return U.store.del('save'); U.store.set('save', { v: VER, at: Date.now(), code: this.L.code, L: this.L, keys: this.keys, mem: null, E: j }); }
-    static saved() { const s = U.store.get('save'); return s && (s.v === VER || s.v === 1) && s.E && Date.now() - s.at < 4 * 3600e3 ? s : null; }
+    static saved() { const s = U.store.get('save'); return s && s.v >= 1 && s.v <= VER && s.E && Date.now() - s.at < 4 * 3600e3 ? s : null; }
     async resume(s) { await Bank.load(); if (this.dead) return; Bank.begin([Bank.memory()]); this.resumed = true; const d = JSON.parse(s.E); for (const p of d.S.players) p.online = p.bot || p.id === this.me; this.game({ save: d }); if (d.S.players.some(p => !p.bot && !p.online)) this.E.pause('back'); }
     out(t, d) {
       if (t === 's') { this.S = JSON.parse(JSON.stringify(d)); const parts = {}; for (const k in this.S) parts[k] = JSON.stringify(this.S[k]); for (const c of this.all()) this.push(c, parts); if (this.on.state) this.on.state(this.S); }
@@ -125,7 +125,8 @@ const Room = (() => {
       const L = this.L, S = this.S, all = L.players; if (!all.length || (S && S.paused)) return; const k = S && L.phase === 'game' ? (S.scene || {}).k : 'lobby'; if (!/^(lobby|turn|walk|topics|topic|aim|num|risk|wheel|wheelgot|bet|versus|quiz|guess|land|gotcard|played|minidone|over|result|event|intro)$/.test(k)) return; if (/^(quiz|guess)$/.test(k) && (S.scene.rev || U.rand.chance(.55))) return;
       const p = U.rand.pick(all), g = S && L.phase === 'game' ? S.players.find(q => q.id === p.id) : null; let pool = Lines.idle; if (this.used == null) this.used = []; const mates = all.filter(q => q !== p);
       if (k === 'quiz' || k === 'guess') pool = Lines.quiz; else if (g && g.fx.loo) pool = Lines.loo; else if (g && !g.done && U.rand.chance(.25)) { const o = S.players.slice().sort((a, b) => b.pos - a.pos); if (o[0].id === p.id && S.round > 1) pool = Lines.first; else if (o[o.length - 1].id === p.id && S.round > 1) pool = Lines.last; } if (pool === Lines.idle && Bank.season() && U.rand.chance(.14)) pool = Lines.xmas;
-      if (pool === Lines.idle && mates.length && U.rand.chance(.24)) { const q = U.rand.pick(mates), d = U.rand.pick(Lines.duets.filter(x => !this.used.includes(x[0]))) || Lines.duets[0]; this.used.push(d[0]); const gap = 3300; this.chat += d.length * gap; d.forEach((t, i) => setTimeout(() => { if (!this.dead && this.S === S || (this.S && this.S.scene && this.S.scene.k !== 'gag' && this.S.scene.k !== 'mini')) this.fx({ k: 'say', p: i % 2 ? q.id : p.id, t }); }, i * gap)); }
+      const jam = g && !g.done && g.pos > 0 ? S.players.filter(q => q !== g && !q.done && q.pos === g.pos) : [], rows = jam.length && U.rand.chance(.6) ? Lines.squash : null;   // stuck on the same space as somebody
+      if (rows || (pool === Lines.idle && mates.length && U.rand.chance(.24))) { const q = U.rand.pick(rows ? jam : mates), l = rows || Lines.duets, d = U.rand.pick(l.filter(x => !this.used.includes(x[0]))) || l[0]; this.used.push(d[0]); const gap = 3300; this.chat += d.length * gap; d.forEach((t, i) => setTimeout(() => { if (!this.dead && this.S === S || (this.S && this.S.scene && this.S.scene.k !== 'gag' && this.S.scene.k !== 'mini')) this.fx({ k: 'say', p: i % 2 ? q.id : p.id, t }); }, i * gap)); }
       else { const fresh = pool.filter(x => !this.used.includes(x)), t = U.rand.pick(fresh.length ? fresh : pool); this.used.push(t); this.fx({ k: 'say', p: p.id, t }); } while (this.used.length > 50) this.used.shift();
     }
     // ---- what this device's own player does

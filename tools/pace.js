@@ -19,12 +19,12 @@ function person(E, i, o = {}) {
   const id = 'p' + i, s = sc(E), p = E.P(id); if (!s) return; if (waiting(E)) { if (!o.notap && !s.ok[id]) tap(E, i); return; }
   const c = E.cur; if (c && c.who.includes(id) && !(id in c.ans)) E.answer(id, s.id, c.brain(p)); if (E.miniCur && s.k === 'mini' && s.st === 'go' && !E.miniCur.fin[id] && E.now > s.start) E.answer(id, s.id, { v: 1, fin: 1 });
 }
-async function play(E, who, until, o) { for (let i = 0; i < 4000; i++) { await quiet(); if (E.over || until()) return !E.over || until(); for (const w of who) person(E, w, o); await run(E, 250); } return false; }
+async function play(E, who, until, o) { for (let i = 0; i < 16000; i++) { await quiet(); if (E.over || until()) return !E.over || until(); for (const w of who) person(E, w, o); await run(E, 250); } return false; }
 
 (async () => {
   console.log('Playing alone against computers');
   let E = game(1, 3); await run(E, 100); ok(sc(E).k === 'intro' && waiting(E), 'the first screen waits'); await run(E, 20 * 60000); ok(sc(E).k === 'intro' && sc(E).pg === 0, 'and is still there twenty minutes later');
-  tap(E, 0); await quiet(); ok(sc(E).pg === 1, 'one tap brings the next one straight away'); await run(E, 60000); tap(E, 0); await quiet(); ok(sc(E).pg === 2, 'three screens at the start, one at a time'); tap(E, 0); await run(E, 50);
+  tap(E, 0); await quiet(); ok(sc(E).pg === 1, 'one tap brings the next one straight away'); await run(E, 60000); for (const n of [2, 3, 4]) { tap(E, 0); await quiet(); if (sc(E).pg !== n) break; } ok(sc(E).pg === 4, 'five screens at the start, one at a time'); tap(E, 0); await run(E, 50); ok(sc(E).k !== 'intro', 'and then the game starts');
   let kinds = new Set(), clocks = new Set(), early = [], n = 0, lastId = 0, t = 0;
   const done = await play(E, [0], () => { const s = sc(E); if (s.id !== lastId) { lastId = s.id; n++; } if (waiting(E)) kinds.add(s.k + (s.k === 'quiz' ? '-answer' : '')); if (E.cur && E.cur.who.includes('p0')) (s.end ? clocks : kinds).add(s.end ? s.k : s.k + ' (no clock)'); return E.over; }); ok(E.over, `a whole game gets to the end (${n} screens)`);
   ok(![...clocks].some(k => !/^(quiz|guess)$/.test(k)), 'only questions have a clock: ' + [...clocks].join(', ')); console.log('        waited for a tap on: ' + [...kinds].join(', '));

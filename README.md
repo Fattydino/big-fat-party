@@ -35,7 +35,7 @@ Players' devices talk to each other directly. The host's device runs the game, s
 
 | Folder | What it holds |
 | --- | --- |
-| `js/engine.js`, `js/rules.js` | The rules, turns, cards and spaces |
+| `js/engine.js`, `js/rules.js` | The rules, turns, powers and spaces |
 | `js/bank.js`, `js/content/` | The questions. To add one, copy a line in `js/content/more.js` |
 | `js/games/` | The mini-games |
 | `js/gfx/` | The 3D characters, islands and food |
