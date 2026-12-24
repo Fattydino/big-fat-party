@@ -38,6 +38,7 @@ module.exports = () => {
       for (const [e, c] of over) if (c > (o.tap ? 1 : 0)) out.push([o.tap ? 'button covered' : 'words covered', what(o.e) + ' by ' + what(e) + ' ' + String(e.className).slice(0, 20) + ', ' + c + ' of ' + n]);
     }
     st.remove();
+    for (const e of all('.mg-mid')) { const q = box(e); if (q.height < innerHeight * .4) out.push(['mini-game squashed', Math.round(q.width) + 'x' + Math.round(q.height)]); }
     // The mini-games paint their own buttons, so nobody can look those up. The "Tap the answer" label just has to stay off the whole picture.
     for (const e of all('.mg-hint.on')) { const q = box(e); if (seen(e)) for (const o of all('.mg-try, .mg-frame, .mg-tapme, .mg-feet i, .mg-goes i, .mg-gauge, .mg-quiz.ask, .mg-chip')) { const c = box(o); if (!seen(o)) continue; const x = Math.min(q.right, c.right) - Math.max(q.left, c.left), y = Math.min(q.bottom, c.bottom) - Math.max(q.top, c.top); if (x > 2 && y > 2) out.push(['label over the game', what(e) + ' and ' + o.className + ', ' + Math.round(x) + 'x' + Math.round(y)]); } if (q.left < 0 || q.right > innerWidth || q.bottom > innerHeight) out.push(['label off the screen', what(e)]); }
     return out;

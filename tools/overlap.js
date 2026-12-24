@@ -1,12 +1,13 @@
 // Walks through every screen, window and mini-game, and complains if a button or a line of writing sits on top of another one.
+// ENGINE=safari looks in WebKit instead of Chromium, and OLD=13 in an old one (see safari.js). BLIND=1 leaves the 3D out, which is a lot quicker there.
 // usage: node tools/overlap.js <w> <h> <touch 0|1> <front|lobby|turn|games> [notch: top,right,bottom,left] [folder for pictures] [which games, as 1/2 or a list of names]
-const { open } = require('./play.js'), clear = require('./clear.js'), fs = require('fs'), [, , w = 393, h = 659, touch = 1, part = 'front', notch = '0,0,0,0', dir = '', which = ''] = process.argv, tag = `${w}x${h}`;
-let g, looks = 0, where = '', at = ''; const t0 = Date.now(), found = [], tell = () => { const only = [...new Set(found)]; for (const x of only.slice(0, +process.env.MOST || 40)) console.log(`   ${tag} ${x}`); console.log(`== ${tag} ${part} ${which}: looked ${looks} times, ${only.length} overlaps, page errors ${g.errors.length}, ${Math.round((Date.now() - t0) / 1000)} s`); return only.length; };
+const SAFARI = process.env.ENGINE === 'safari', { open } = require(SAFARI ? './safari.js' : './play.js'), clear = require('./clear.js'), fs = require('fs'), [, , w = 393, h = 659, touch = 1, part = 'front', notch = '0,0,0,0', dir = '', which = ''] = process.argv, tag = `${w}x${h}`;
+let g, errs = [], looks = 0, where = '', at = ''; const t0 = Date.now(), found = [], tell = () => { const only = [...new Set(found)]; for (const x of only.slice(0, +process.env.MOST || 40)) console.log(`   ${tag} ${x}`); console.log(`== ${tag} ${part} ${which}: looked ${looks} times, ${only.length} overlaps, page errors ${errs.length}, ${Math.round((Date.now() - t0) / 1000)} s`); return only.length; };
 (async () => {
   g = await open({ w: +w, h: +h, touch: +touch, tag, lite: .5 });  if (dir) fs.mkdirSync(dir, { recursive: true });
   // Pretend there is a notch, or a line along the bottom of the phone.
   await g.ev(n => { const s = document.createElement('style'), [t, r, b, l] = n.split(','); s.textContent = `:root { --t: ${t}px !important; --r: ${r}px !important; --b: ${b}px !important; --l: ${l}px !important; }`; document.head.appendChild(s); }, notch);
-  await g.until(() => typeof UI !== 'undefined' && UI.view === 'home'); await g.ev(clear);
+  await g.until(() => typeof UI !== 'undefined' && UI.view === 'home', 60000); await g.ev(clear); if (process.env.BLIND) await g.ev(() => { Stage.blind = true; });
   const look = async (name, ms = 450) => { where = name; await g.wait(ms); looks++; const l = await g.ev(() => clear()); if (dir) await g.shot(`${dir}/${tag}-${name.replace(/\W+/g, '-')}.png`); for (const [k, v] of l) found.push(`${name}: ${k}: ${v}`); return l; };
   const press = (sel, ms = 6000) => (at = sel) && g.until(q => { const e = [...document.querySelectorAll(q)].find(e => e.offsetWidth && !e.disabled); if (!e) return false; e.click(); return true; }, ms, sel), shut = async () => { await g.ev(() => { const b = document.querySelector('#modal.on [data-do=close]'); if (b) b.click(); }); await g.wait(120); };
   const guide = async where => { for (const v of await g.ev(() => [...document.querySelectorAll('#modal .tabs [data-v]')].map(e => e.dataset.v))) { await press(`#modal .tabs [data-v=${v}]`); await look(`${where} guide ${v}`, 250); await g.ev(() => { const s = document.querySelector('#modal .in'); if (s) s.scrollTop = 1e6; }); await look(`${where} guide ${v} bottom`, 120); } };
@@ -30,5 +31,5 @@ let g, looks = 0, where = '', at = ''; const t0 = Date.now(), found = [], tell =
       await g.ev(() => { E.tick(9e4); }); await g.until(() => Play.scene.k === 'minidone' && document.querySelector('#dock .next'), 40000); await look(id + ' results', 500); await g.wait(900); for (let i = 0; i < 20 && await g.ev(() => Play.scene.k === 'minidone'); i++) { await g.ev(() => { const b = document.querySelector('#dock .next:not(.done)'); if (b) b.click(); }); await g.wait(200); }
     }
   }
-  const n = tell(); await g.close(); process.exit(n || g.errors.length ? 1 : 0);
+  errs = SAFARI ? await g.errors() : g.errors; const n = tell(); await g.close(); process.exit(n || errs.length ? 1 : 0);
 })().catch(e => { tell(); console.log(tag, part, 'FAILED after "' + where + '", pressing ' + at, e.message.slice(0, 300)); process.exit(1); });
