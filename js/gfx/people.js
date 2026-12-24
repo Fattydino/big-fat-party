@@ -340,7 +340,7 @@ const People = (() => {
       if (!blobMat) { blobMat = new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }); blobGeo = new THREE.PlaneGeometry(3.8, 3.5).rotateX(-PI / 2); }
       this.shadow = new THREE.Mesh(blobGeo, blobMat); this.shadow.position.y = .02; this.shadow.renderOrder = 1; this.root.add(this.shadow);
       this.t = Math.random() * 50; this.K = K; this.mood = 'idle'; this.moodT = 0; this.talk = 0; this.blink = 1 + Math.random() * 3; this.jig = 0; this.jv = 0; this.look = [0, 0]; this.lookT = 0; this.munch = Math.random() * 4; this.fat = 0; this.fatNow = 0;
-      this.pose = {}; this.stand();   // where the pushing, rolling and hopping has got to this.gaze = null; this.busy = false; this.lift = 0; this.tug = -1; this.hemPull = 0; this.hemV = 0; this.nextTug = 3 + Math.random() * 9; this.onPing = null; this.onStrain = null;
+      this.pose = {}; this.stand(); this.gaze = null; this.busy = false; this.lift = 0; this.tug = -1; this.hemPull = 0; this.hemV = 0; this.nextTug = 3 + Math.random() * 9; this.onPing = null; this.onStrain = null;   // pose = where the pushing, rolling and hopping has got to
       this.headYaw = 0; this.hyNow = 0; this.pant = 0; this.puff = 0; this.breath = Math.random(); this.drift = Math.random() * 99; this.red = 0; this.onBreath = null; this.turn = null; this.calm = !!o.calm;   // pant = how out of breath: they never get below about .4, and 1 = has just climbed a stair. calm = sitting still for a picture
       if (o.scale) this.root.scale.setScalar(o.scale);
       this.update(.016);
