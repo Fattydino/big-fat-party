@@ -97,7 +97,7 @@ const Stage = (() => {
   const lay = (i, n) => { if (LAY[n]) return LAY[n][i]; const A = PI / 2 + (i + .5) / n * TAU, r = 1 / sin(PI / n); return [cos(A) * r, -sin(A) * r, -cos(A) * .9]; };
   // Where to stand on a space. Somebody still on their way does not count until they get there.
   function spot(a) {
-    const s = clamp(a.at, 0, L.n), all = list().filter(x => x.at === s && !x.gone && (x === a || !x.coming || !s)), n = all.length, i = Math.max(0, all.indexOf(a)), p = L.pts[s], o = V(p[0], p[1] + (s ? .18 : .0), p[2]);
+    const s = clamp(a.at, 0, L.n), all = list().filter(x => x.at === s && !x.gone && (x === a || !x.coming || !s)), n = Math.max(1, all.length), i = Math.max(0, all.indexOf(a)), p = L.pts[s], o = V(p[0], p[1] + (s ? .18 : .0), p[2]);
     if (s === 0) { const per = Math.min(4, n), row = Math.floor(i / per), inRow = Math.min(per, n - row * per), k = i % per; return { p: o.add(V((k - (inRow - 1) / 2) * 2.15 + 1.2, 0, 1.7 + row * 1.9)), yaw: 0, s: .78 }; }
     if (s === L.n && a.home) { return { p: V(world.centre.x + (i - (n - 1) / 2) * 2.4, world.centre.y, world.centre.z + 9.2), yaw: 0, s: .8 }; }
     if (n < 2) return { p: o, yaw: 0, s: .8 }; const w = WIDE[Math.min(8, n)], q = lay(i, n); return { p: o.add(V(q[0] * REACH * w, 0, q[1] * REACH * w)), yaw: q[2], s: w };

@@ -41,24 +41,27 @@ const robot = () => {
   let last = '', at = 0, wait = 0;
   const press = e => { if (!e) return false; const n = e.dataset.do || e.className; R.clicks[n] = (R.clicks[n] || 0) + 1; e.click(); return true; };
   const go = s => { const l = $$(s).filter(e => !e.disabled && box(e).width); return l.length ? press(pickOne(l)) : false; };
+  // Is everybody still in one piece? (Once, half of the set-up of the characters was skipped by mistake, and all the shirts vanished.)
+  R.bodies = 0; R.flesh = () => { for (const a of Stage.actors()) { const p = a.person, r = p.root, v = { shirt: p.shirt.morphTargetInfluences[0], 'next tug': p.nextTug, x: r.position.x, y: r.position.y, z: r.position.z, turn: r.rotation.y, size: r.scale.y, belly: p.belly.scale.x, arm: p.armR.rotation.z }; R.bodies++; for (const k in v) if (!Number.isFinite(v[k])) bad('broken body', a.char + ' ' + k + ' ' + v[k]); if (!p.shirt.visible) bad('no shirt', a.char); } };
   function poke() {
+    const quiz = $$('.mg-quiz button'), ask = MiniList[Mini.cur.id].ask; if (quiz.length && Math.random() < .5) { const b = pickOne(quiz), q = box(b); b.dispatchEvent(new PointerEvent('pointerdown', { clientX: q.left + 9, clientY: q.top + 9, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true, pointerType: 'touch' })); return; }
     const x = innerWidth * (.25 + Math.random() * .5), y = innerHeight * (.35 + Math.random() * .4), t = document.elementFromPoint(x, y) || $('#mini');
     const o = { clientX: x, clientY: y, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true, pointerType: 'touch' };
     t.dispatchEvent(new PointerEvent('pointerdown', o));
     t.dispatchEvent(new PointerEvent('pointermove', Object.assign({}, o, { clientX: x + 30 - Math.random() * 60, clientY: y - Math.random() * 90 })));
     setTimeout(() => t.dispatchEvent(new PointerEvent('pointerup', o)), 60 + Math.random() * 200);
-    const key = pickOne([' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
+    const key = pickOne(ask ? [...'12345etaoinsr', 'ArrowLeft', 'ArrowRight'] : [' ', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
     window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true })), 80);
   }
 
   R.tick = () => {
-    const sc = Play.scene; if (!sc || UI.view !== 'play') return;
+    const sc = Play.scene; if (!sc || UI.view !== 'play') return; if (Math.random() < .12) R.flesh();
     const k = sc.id + (sc.rev ? 'r' : '') + (sc.st || '') + (sc.res != null ? 's' : ''), now = performance.now();
     if (k !== last) { last = k; at = now; wait = 500 + Math.random() * 1500; R.log[sc.k] = (R.log[sc.k] || 0) + 1; seen.add(sc.k + ':' + (sc.g || sc.c || sc.mode || sc.type || sc.w || '')); R.seen = [...seen]; }
-    if (now - at > 75000 && sc.k !== 'over' && !R.stuck) R.stuck = sc.k + ' ' + JSON.stringify(sc).slice(0, 300);
+    if (now - at > (sc.k === 'mini' ? 240000 : 90000) && sc.k !== 'over' && !R.stuck) R.stuck = sc.k + ' ' + JSON.stringify(sc).slice(0, 300);
     if (now - at > 700 && !R['a' + k]) { R['a' + k] = 1; const was = JSON.stringify(R.bad); try { R.audit(); } catch (e) { bad('audit crashed', e.message); } if (JSON.stringify(R.bad) !== was) { R.bad = JSON.parse(was); R.hold = 14; } }
     if (R.hold) { if (--R.hold) return; try { R.audit(); } catch (e) { bad('audit crashed', e.message); } }
-    if (Mini.cur && document.body.classList.contains('in-mini')) { if (document.body.classList.contains('trying')) { R.trying = (R.trying || 0) + 1; if (R.trying > 26) { R.trying = 0; R.log.practised = (R.log.practised || 0) + 1; return void press($('[data-do=stoptry]')); } } return poke(); }
+    if (Mini.cur && document.body.classList.contains('in-mini') && !document.body.classList.contains('mini-over')) { if (document.body.classList.contains('trying')) { R.trying = (R.trying || 0) + 1; if (R.trying > 26) { R.trying = 0; R.log.practised = (R.log.practised || 0) + 1; return void press($('[data-do=stoptry]')); } } return poke(); }
     if (now - at < wait || sc.k === 'over') return;
     if ($('#dock [data-do=cardback]')) return void press(Math.random() < .85 && $('#dock [data-do=usecard]') || $('#dock [data-do=cardback]'));
     if (sc.k === 'turn' && Math.random() < .7 && go('#dock .pow [data-do=usecard]')) return; if (sc.k === 'mini' && Math.random() < .12 && go('#dock [data-do=tryit]')) return; if (sc.k === 'intro' && Math.random() < .1 && go('#dock [data-do=know]')) return;

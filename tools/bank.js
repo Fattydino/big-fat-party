@@ -1,7 +1,7 @@
 // Loads the whole question bank in Node and checks it. usage: node tools/bank.js [topic] [how many to print]
 global.document={addEventListener(){},createElement:()=>({})};const fs=require('fs'),vm=require('vm'),D=__dirname+'/../js/';
 const load=f=>vm.runInThisContext(fs.readFileSync(D+f,'utf8').replace(/^const (\w+) = /m,'var $1 = ').replace(/\nif \(typeof module[^\n]*/,''),{filename:f});
-load('util.js');load('bank.js');for(const f of Bank.FILES)if(fs.existsSync(D+'content/'+f+'.js'))load('content/'+f+'.js');
+load('util.js');load('bank.js');for(const f of Bank.FILES)if(fs.existsSync(D+'content/'+f+'.js'))load('content/'+f+'.js');load('brain.js');
 module.exports=Bank;
 if(require.main===module){
  const {items,norm}=Bank._,R=U.rng(7),want=process.argv[2],show=+(process.argv[3]||0);let bad=0;const say=(...a)=>{if(bad++<60)console.log('!!',...a)};

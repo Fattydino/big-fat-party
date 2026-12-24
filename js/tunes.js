@@ -166,6 +166,6 @@
   T.sets = {
     lobby: ['lobby', 'danube', 'lobby', 'polka'], quiz: ['entertainer', 'think', 'elise'], mini: ['cancan', 'turca', 'bee', 'ragtime', 'gallop'],
     zone: { meadow: ['waddle', 'polka'], beach: ['cucaracha', 'waddle'], candy: ['polka', 'danube'], volcano: ['funk', 'cucaracha'], ice: ['tiptoe', 'waddle'], xmas: ['jingle', 'deck'], space: ['space', 'tiptoe'], desert: ['duel', 'cucaracha'], disco: ['disco', 'funk'], spooky: ['tiptoe', 'king'], bakery: ['polka', 'danube'], kebab: ['cucaracha', 'duel'], movie: ['funk', 'disco'], loo: ['waddle', 'tiptoe'] },
-    game: { sumo: 'sumo', race: 'gallop', fridge: 'king', pop: 'weasel', bounce: 'polka', hold: 'bee', grab: 'tiptoe', memory: 'ragtime', words: 'entertainer', roll: 'cancan' }
+    game: { sumo: 'sumo', race: 'gallop', fridge: 'king', pop: 'weasel', bounce: 'polka', hold: 'bee', grab: 'tiptoe', memory: 'ragtime', words: 'entertainer', roll: 'cancan', derby: 'turca', fact: 'waddle', higher: 'funk', order: 'ragtime', soup: 'cucaracha', map: 'gallop', lot: 'polka', blur: 'elise' }
   };
 })();

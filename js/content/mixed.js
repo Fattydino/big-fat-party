@@ -1364,7 +1364,6 @@ Christmas Tree Farm|Taylor Swift|2`, [{ t: 'xmas', s: 'song', d: 'tier', a: 'who
 1|How many days of Christmas are there in the song?|12|10|24|25
 1|What is the day after Christmas Day called in Britain?|Boxing Day|Thanksgiving|New Year's Eve|Pudding Day
 2|How many reindeer pull the sleigh, counting Rudolph?|9|8|12|7
-2|Which of these is one of Santa's reindeer?|Vixen|Buster|Thunder|Rex
 2|Which of these is NOT one of Santa's reindeer?|Buster|Cupid|Comet|Blitzen
 2|What is traditionally hidden in a Christmas pudding?|A coin|A ring|A key|A sprout
 2|What do you pour on a Christmas pudding and set on fire?|Brandy|Custard|Milk|Petrol

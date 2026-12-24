@@ -18,6 +18,8 @@ PICTURES
   Flags: Twemoji by Twitter, Inc and other contributors, CC BY 4.0,
     https://creativecommons.org/licenses/by/4.0/
     packed as a font by TalkJS (country-flag-emoji-polyfill).
+  The countries in Splat the Map: Natural Earth, public domain,
+    https://www.naturalearthdata.com
 
 LETTERS
   Chango by Fontstage, Titan One by Rodrigo Fuenzalida,

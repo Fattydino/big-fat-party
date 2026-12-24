@@ -380,52 +380,52 @@ Aarhus|Denmark|3
 Gdansk|Poland|2`, [{ t: 'geo', s: 'world', d: 'tier', a: 'country', k: 'city', q: ['Which country is {city} in?', 'You wake up in {city}. Which country are you in?'] }, { t: 'geo', s: 'world', d: 'tier', a: 'city', k: 'country', q: ['Which of these cities is in {country}?'] }]);
 
   // nature: thing | kind | where | tier
-  Bank.table('nature', 'what kind where tier', `The Nile|river|Africa|1
-The Amazon|river|South America|1
+  Bank.table('nature', 'what kind where tier also', `The Nile|river|Africa|1|Tanzania
+The Amazon|river|South America|1|Peru and Bolivia;Argentina and Brazil;Ecuador;Venezuela
 The Thames|river|England|1
 The Seine|river|France|1
-The Mississippi|river|United States|1
+The Mississippi|river|United States|1|Canada and the USA
 The Ganges|river|India|1
 The Yangtze|river|China|1
-The Zambezi|river|Africa|2
+The Zambezi|river|Africa|2|Zambia and Zimbabwe;southern Africa
 The Volga|river|Russia|2
 The Murray|river|Australia|2
 The Tiber|river|Italy|2
 The Shannon|river|Ireland|2
 The Tagus|river|Spain and Portugal|3
-The Spree|river|Germany|3
+The Spree|river|Germany|3|Czech Republic
 The Vltava|river|Czech Republic|3
 The Sahara|desert|Africa|1
 The Gobi|desert|Mongolia and China|1
-The Atacama|desert|Chile|2
-The Kalahari|desert|southern Africa|2
-The Mojave|desert|United States|2
+The Atacama|desert|Chile|2|South America;Peru and Bolivia
+The Kalahari|desert|southern Africa|2|Africa;Zambia and Zimbabwe
+The Mojave|desert|United States|2|Canada and the USA
 Mount Everest|mountain|Nepal and China|1
-Kilimanjaro|mountain|Tanzania|1
+Kilimanjaro|mountain|Tanzania|1|Africa
 Mont Blanc|mountain|France and Italy|1
 Ben Nevis|mountain|Scotland|1
 Snowdon (Yr Wyddfa)|mountain|Wales|1
 Mount Vesuvius|volcano|Italy|1
-Mount Etna|volcano|Sicily|1
+Mount Etna|volcano|Sicily|1|Italy
 Krakatoa|volcano|Indonesia|2
-Mount St Helens|volcano|United States|2
+Mount St Helens|volcano|United States|2|Canada and the USA
 Popocatépetl|volcano|Mexico|3
-Cotopaxi|volcano|Ecuador|3
+Cotopaxi|volcano|Ecuador|3|South America
 Eyjafjallajökull|volcano|Iceland|2
-Niagara Falls|waterfall|Canada and the USA|1
-Victoria Falls|waterfall|Zambia and Zimbabwe|1
-Angel Falls|waterfall|Venezuela|2
-Iguazu Falls|waterfall|Argentina and Brazil|2
+Niagara Falls|waterfall|Canada and the USA|1|United States
+Victoria Falls|waterfall|Zambia and Zimbabwe|1|Africa;southern Africa
+Angel Falls|waterfall|Venezuela|2|South America
+Iguazu Falls|waterfall|Argentina and Brazil|2|South America
 Loch Ness|lake|Scotland|1
 Lake Como|lake|Italy|2
-Lake Titicaca|lake|Peru and Bolivia|1
+Lake Titicaca|lake|Peru and Bolivia|1|South America
 Lake Baikal|lake|Russia|2
 Lake Garda|lake|Italy|2
 Windermere|lake|England|1
 The Great Barrier Reef|reef|Australia|1
 The Black Forest|forest|Germany|2
 Sherwood Forest|forest|England|1
-The Grand Canyon|canyon|United States|1`, [
+The Grand Canyon|canyon|United States|1|Canada and the USA`, [
     { t: 'geo', s: 'nature', d: 'tier', low: 1, a: 'where', k: 'what', q: ['Where would you find {what}?', 'Where in the world is {what}?'] },
     { t: 'geo', s: 'nature', d: 2, a: 'kind', k: 'what', need: 'ask', q: ['What kind of thing is {what}?'] }
   ]);

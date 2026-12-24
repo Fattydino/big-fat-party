@@ -3,13 +3,13 @@
    Guest = a window onto somebody else's room.
    Both give the screens the same things: L (lobby), S (game), me, answer(), clock() and events. */
 const Room = (() => {
-  const VER = 3, COL = ['#ff3b4e', '#22a8ff', '#ffb800', '#2fbf55', '#8b4dff', '#ff7a1f', '#ff5fae', '#10bfae'], TEAM = [{ name: 'Team Burger', color: '#ff3b4e', pic: 'burger' }, { name: 'Team Pizza', color: '#22a8ff', pic: 'pizza' }], LIMIT = Rules.MAX_PLAYERS, QUIET = 11000;
+  const VER = 4, COL = ['#ff3b4e', '#22a8ff', '#ffb800', '#2fbf55', '#8b4dff', '#ff7a1f', '#ff5fae', '#10bfae'], TEAM = [{ name: 'Team Burger', color: '#ff3b4e', pic: 'burger' }, { name: 'Team Pizza', color: '#22a8ff', pic: 'pizza' }], LIMIT = Rules.MAX_PLAYERS, QUIET = 11000;
   const now = () => performance.now(), say = (pool, r) => Lines.say(pool, r), cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
   const people = () => People.LIST.filter(c => c.id !== 'santa' || Bank.season());
   const colorOf = (L, p) => L.set.mode === 'teams' ? TEAM[p.team] ? TEAM[p.team].color : '#888' : COL[Math.max(0, L.players.indexOf(p)) % COL.length];
   // Timers in a worker keep going when the host flicks to another tab.
   function ticker(ms, fn) { let w = null, i = 0; try { w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`], { type: 'text/javascript' }))); w.onmessage = fn; w.onerror = () => { if (!i) i = setInterval(fn, ms); }; } catch (e) { i = setInterval(fn, ms); } return () => { if (w) w.terminate(); clearInterval(i); }; }
-  const DEF = { mode: 'ffa', length: 'meal', diff: 'mixed', topics: null, timer: 'normal', pace: 'tap', skill: 45 };
+  const DEF = { mode: 'ffa', length: 'meal', diff: 'mixed', topics: null, timer: 'normal', pace: 'tap', minis: 'mix', skill: 45 };
   // A tab keeps the same ticket, so a refresh puts you back in your seat.
   const ticket = () => { let t = null; try { t = sessionStorage.getItem('bfp.ticket'); if (!t) sessionStorage.setItem('bfp.ticket', t = U.uid(18)); } catch (e) { t = t || U.uid(18); } return t; };
 
@@ -96,12 +96,12 @@ const Room = (() => {
       Bank.begin([Bank.memory(), ...Object.values(this.mem)]); if (!this.fresh) { this.fresh = 1; Bank.live(n => { this.extra = n; }).catch(() => {}); }
       const z = U.rand.shuffle(Object.keys(World.ZONES).filter(k => k !== 'xmas')), n = L.set.length === 'feast' ? 7 : L.set.length === 'meal' ? 6 : 5, zones = z.slice(0, Bank.season() ? n - 1 : n); if (Bank.season()) zones.splice(U.rand.int(0, zones.length), 0, 'xmas');
       const sky = U.rand.pick(['day', 'day', 'sunset', 'mint', 'night']);
-      this.game({ players: L.players.map(p => ({ id: p.id, name: p.name, char: p.char, team: p.team, bot: p.bot, skill: p.skill, online: p.online })), settings: { mode: L.set.mode, length: L.set.length, diff: L.set.diff, topics: L.set.topics, timer: L.set.timer, pace: L.set.pace }, theme: { zones, sky }, code: L.code });
+      this.game({ players: L.players.map(p => ({ id: p.id, name: p.name, char: p.char, team: p.team, bot: p.bot, skill: p.skill, online: p.online })), settings: { mode: L.set.mode, length: L.set.length, diff: L.set.diff, topics: L.set.topics, timer: L.set.timer, pace: L.set.pace, minis: L.set.minis }, theme: { zones, sky }, code: L.code });
     }
     game(o) {
       Engine.moveOf = c => (People.byId[c] || {}).move || 'waddle'; Engine.diceOf = c => (People.byId[c] || {}).dice || Rules.NORMAL; Engine.favOf = c => (People.byId[c] || {}).fav || [];
       if (this.E) this.E.stop(); this.L.phase = 'game'; this.S = null; for (const c of this.all()) c.sent = {}; this.lobby();
-      const E = this.E = new Engine(Object.assign(o, { bank: { topics: Bank.topics, draw: Bank.draw, guess: r => Bank.guessQ(r, this.E && this.E.S.settings.topics) }, minis: MiniList, emit: (t, d) => { if (this.E === E) this.out(t, d); }, onSave: j => this.save(j) })); this.last = now(); this.chat = now() + 16000;
+      const E = this.E = new Engine(Object.assign(o, { bank: { topics: Bank.topics, draw: Bank.draw, guess: r => Bank.guessQ(r, this.E && this.E.S.settings.topics), pack: Bank.pack }, minis: MiniList, emit: (t, d) => { if (this.E === E) this.out(t, d); }, onSave: j => this.save(j) })); this.last = now(); this.chat = now() + 16000;
       E.run().catch(e => { console.error(e); if (this.on.crash) this.on.crash(e); });
     }
     save(j) { if (!j) return U.store.del('save'); U.store.set('save', { v: VER, at: Date.now(), code: this.L.code, L: this.L, keys: this.keys, mem: null, E: j }); }

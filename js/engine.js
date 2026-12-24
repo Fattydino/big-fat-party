@@ -359,14 +359,18 @@ const Engine = (() => {
     }
 
     // ---- mini-games ----------------------------------------------------------------------------------------
-    nextGame(n) { const X = this.X; const ok = Object.keys(this.minis).filter(k => (this.minis[k].min || 1) <= n); let bag = X.games.filter(g => ok.includes(g)); if (!bag.length) { bag = this.rng.shuffle(ok); if (bag[0] === X.lastGame && bag.length > 1) bag.push(bag.shift()); } const g = bag[0]; X.games = bag.slice(1); X.lastGame = g; return g; }
+    // A silly one, then one that needs a brain, then a silly one... Nothing comes back until its own bag is empty.
+    nextGame(n) {
+      const X = this.X, M = this.minis, want = this.S.settings.minis || 'mix', all = Object.keys(M).filter(k => (M[k].min || 1) <= n), turn = want !== 'mix' ? want : X.kind ? (X.kind === 'brainy' ? 'silly' : 'brainy') : this.rng.pick(['silly', 'brainy']); X.kind = turn; X.bags = X.bags || {};
+      const mine = all.filter(k => /^(brain|type|memory)$/.test(M[k].kind) === (turn === 'brainy')), ok = mine.length ? mine : all; let bag = (X.bags[turn] || []).filter(g => ok.includes(g)); if (!bag.length) { bag = this.rng.shuffle(ok); if (bag[0] === X.lastGame && bag.length > 1) bag.push(bag.shift()); } const g = bag[0]; X.bags[turn] = bag.slice(1); return X.lastGame = g;
+    }
     async mini(ps, o = {}) {
-      const S = this.S, who = ps.map(p => p.id), g = o.game || this.nextGame(who.length), G = this.minis[g], seed = this.rng.int(1, 1e9), secs = G.secs;
-      const sc = this.scene({ k: 'mini', g, st: 'how', who, seed, secs, got: {}, by: o.by || null });
+      const S = this.S, who = ps.map(p => p.id), g = o.game || this.nextGame(who.length), G = this.minis[g], seed = this.rng.int(1, 1e9), secs = G.secs, pack = short => this.bank.pack(g, { topics: S.settings.topics, r: this.rng, short });   // the brainy ones need things to ask: tq = for a practice go, q = the real ones
+      const sc = this.scene(Object.assign({ k: 'mini', g, st: 'how', who, seed, secs, got: {}, by: o.by || null }, G.ask ? { tq: pack(1) } : {}));
       const M = this.miniCur = { sc, who, prog: {}, fin: {}, bots: {} };
       for (const id of who) if (this.auto(this.P(id))) this.after(this.rng.range(900, 2400), () => { if (sc.st === 'how') { sc.got[id] = 1; this.push(); } });
       await this.read(G.how.length + 45, { into: sc.got }); await this.sleep(350);   // nobody starts until everybody knows what to do
-      sc.st = 'go'; sc.start = Math.round(this.now + 3400); sc.end = sc.start + secs * 1000; sc.dur = secs * 1000; this.push(); for (const id of who) { M.prog[id] = 0; const p = this.P(id); if (this.auto(p)) this.miniBot(p); }
+      if (G.ask) { delete sc.tq; sc.q = pack(); } sc.st = 'go'; sc.start = Math.round(this.now + 3400); sc.end = sc.start + secs * 1000; sc.dur = secs * 1000; this.push(); for (const id of who) { M.prog[id] = 0; const p = this.P(id); if (this.auto(p)) this.miniBot(p); }
       let on = true; const beat = () => { if (!on) return; this.after(200, beat); if (this.now < sc.start) return; const k = clamp((this.now - sc.start) / (secs * 1000)); for (const id in M.bots) { const b = M.bots[id]; M.prog[id] = Math.max(M.prog[id], Math.round(b.score * Math.min(1, b.curve(k)) * 100) / 100); if (k >= b.stop) M.fin[id] = 1; } this.emit('p', { s: sc.id, n: Math.round(this.now), v: Object.assign({}, M.prog) }); }; beat();
       await new Promise(res => { let grace = null; const check = () => { if (who.every(id => M.fin[id]) && this.now > sc.start + 1500) { this.drop(t); if (grace) this.drop(grace); M.check = null; this.after(500, res); } }; M.check = check; const t = this.after(sc.end - this.now, () => { grace = this.after(2600, () => { M.check = null; res(); }); check(); }); });
       on = false; this.miniCur = null; for (const id in M.bots) M.prog[id] = M.bots[id].score;

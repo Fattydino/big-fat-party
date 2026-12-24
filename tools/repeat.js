@@ -5,7 +5,7 @@ global.Rules = require('../js/rules.js'); const Engine = require('../js/engine.j
 const [, , G = 30, N = 3, LEN = 'meal', T = 'all'] = process.argv, topics = T === 'few' ? ['hero', 'geo', 'film'] : null;
 async function play(seed) {
   Bank.begin([Bank.memory()]); const asked = [], ids = [], note = q => { if (q) { asked.push(q.t + (q.pic || '') + '=' + (q.o ? q.o[q.c] : q.a)); ids.push(q.id); } return q; };
-  const bank = { topics: on => Bank.topics(on || topics), draw: o => note(Bank.draw(Object.assign({ topics }, o))), guess: r => note(Bank.guessQ(r)) };
+  const bank = { topics: on => Bank.topics(on || topics), draw: o => note(Bank.draw(Object.assign({ topics }, o))), guess: r => note(Bank.guessQ(r)), pack: (g, o) => { const p = Bank.pack(g, Object.assign({ topics }, o)); ids.push(...p.ids); if (!o.short) for (const x of p.l) asked.push(g + JSON.stringify(g === 'higher' ? [x[0], x[3].slice().sort()] : x[1].join ? [x[0], x[1].slice().sort()] : x)); return p; } };
   const players = Array.from({ length: +N }, (_, i) => ({ id: 'p' + i, name: 'P' + i, char: 'baz', bot: true, skill: 50, team: i })), E = new Engine({ players, settings: { mode: 'ffa', length: LEN, diff: 'mixed', topics, timer: 'normal' }, bank, minis: Minis, seed });
   E.stepping = 1; let done = false; E.run().then(() => done = true, e => { console.error('CRASH', e); process.exit(1); }); while (!done) { for (let i = 0; i < 9; i++) await null; if (done) break; const t = E.nextAt(); if (t === Infinity) { await new Promise(r => setImmediate(r)); continue; } E.tick(Math.max(0, t - E.now)); }
   Bank.remember(ids); return asked;

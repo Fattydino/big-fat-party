@@ -217,6 +217,7 @@ const UI = (() => {
     setHTML(e, `<div class="set"><h3>How long?</h3>${seg('length', s.length, [['snack', 'Snack', '20 min'], ['meal', 'Meal', '30 min'], ['feast', 'Feast', '45 min']])}</div>
       <div class="set"><h3>Moving on</h3>${seg('pace', s.pace || 'tap', PACES)}</div>
       <div class="set"><h3>Who against who?</h3>${seg('mode', s.mode, [['ffa', 'Every belly for itself', '1 v 1 v 1'], ['teams', 'Teams', '1 v 2, 2 v 2...']])}</div>
+      <div class="set"><h3>Mini-games</h3>${seg('minis', s.minis || 'mix', [['mix', 'A bit of both'], ['silly', 'Silly', 'fast fingers'], ['brainy', 'Brainy', 'quizzes']])}</div>
       <div class="set"><h3>Questions</h3>${seg('diff', s.diff, [['easy', 'Easy'], ['mixed', 'Mixed'], ['hard', 'Hard']])}</div>
       <div class="set"><h3>Time to answer</h3>${seg('timer', s.timer, TIMERS)}</div>
       <div class="set"><h3>Topics <span>${all ? 'all of them' : on.length + ' chosen'}</span></h3><div style="display:flex;gap:12px;margin:0 4px 12px"><button class="b sm green" data-do="alltop">All</button><button class="b sm white" data-do="notop">Clear</button></div><div class="tops">${Bank.TOPICS.filter(t => !t.season || Bank.season() || on.includes(t.id)).map(t => `<button data-do="top" data-v="${t.id}" class="${on.includes(t.id) ? 'on' : ''}" style="--c:${t.color}"><u>${t.pic}</u>${esc(t.name)}</button>`).join('')}</div></div>`);
@@ -237,8 +238,8 @@ const UI = (() => {
   let trying = 0; acts.tryout = async id => {
     if (view === 'play' || trying) return; trying = 1; const L = room && room.L, old = Stage.actors().map(a => ({ id: a.id, char: a.char, name: who(a.char).name, color: who(a.char).color })), l = L ? L.players.map(p => ({ id: p.id, name: p.name, char: p.char, color: Room.colorOf(L, p) })) : old.slice(), me = L ? room.me : (old[1] || old[0]).id, at = view;
     for (const c of U.rand.shuffle(Room.people())) { if (l.length > 2) break; if (!l.some(p => p.char === c.id)) l.push({ id: 'try' + c.id, name: c.name, char: c.id, color: c.color }); }
-    closeSheet(); noBubbles(); document.body.classList.add('trying'); Stage.cast(l); await Mini.prepare(id, l); const back = () => { trying = 0; document.body.classList.remove('trying'); if (view !== at) return; noBubbles(); if (room) lobby(room.L); else { Stage.cast(old); Stage.show('lobby', { force: true }); } music(U.rand.pick(Sound.Tunes.sets.lobby)); layout(); Guide.open('games'); };
-    if (view !== at) { trying = 0; document.body.classList.remove('trying'); return; } music(Sound.Tunes.sets.game[id] || U.rand.pick(Sound.Tunes.sets.mini), 1, true); Guide.practise(id, { me, players: l, done: back });
+    closeSheet(); noBubbles(); document.body.classList.add('trying'); const was = Stage.me; Stage.me = me; Stage.cast(l); let q = null; if (MiniList[id].ask) try { await Bank.load(); if (!Bank.pack.ready) { Bank.begin([Bank.memory()]); Bank.pack.ready = 1; } q = Bank.pack(id, { topics: L && L.set.topics, short: 1 }); Bank.remember(q.ids); } catch (e) { q = null; toast('No questions without the internet.'); } await Mini.prepare(id, l); const back = () => { trying = 0; document.body.classList.remove('trying'); if (view !== at) return; Stage.me = was; noBubbles(); if (room) lobby(room.L); else { Stage.cast(old); Stage.show('lobby', { force: true }); } music(U.rand.pick(Sound.Tunes.sets.lobby)); layout(); Guide.open('games'); };
+    if (view !== at) { trying = 0; document.body.classList.remove('trying'); return; } music(Sound.Tunes.sets.game[id] || U.rand.pick(Sound.Tunes.sets.mini), 1, true); if (MiniList[id].ask && !q) return back(); Guide.practise(id, { me, players: l, q, done: back });
   };
 
   // ---- keep the screen from going to sleep during a game -------------------------------------------------------------

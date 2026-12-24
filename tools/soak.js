@@ -24,9 +24,9 @@ const [, , tag = 's', w = 390, h = 844, touch = 1, K = 5, set = '{}', foes = 2, 
     if (r.k === 'over' || r.stuck || Date.now() > end) break;
   }
   await g.wait(1500); const errs = SAFARI ? await g.errors() : g.errors; if (SAFARI && errs.length) console.log('errors', [...new Set(errs)].slice(0, 6).join('\n'));
-  const R = await g.ev(() => { const { log, bad, clicks, seen, min, stuck } = ROBOT; return { log, bad, clicks, seen, min, stuck }; });
+  const R = await g.ev(() => { const { log, bad, clicks, seen, min, stuck, bodies } = ROBOT; return { log, bad, clicks, seen, min, stuck, bodies }; });
   if (r.stuck) console.log('panel:', await g.ev(() => document.querySelector('#dock').innerText.replace(/\s+/g, ' ').slice(0, 200) + ' | ' + document.body.className)); const how = r.k === 'over' ? 'FINISHED' : r.stuck ? 'STUCK ' + r.stuck : 'RAN OUT OF TIME at ' + r.k;
-  console.log(`== ${tag} ${w}x${h} ${set} foes ${foes}: ${how}, round ${r.round}, game minutes ${r.over ? r.over.mins : Math.round((r.now || 0) / 6e4)}, took ${Math.round((Date.now() - t0) / 1000)} s, errors ${errs.length}, smallest view ${R.min}px`);
+  console.log(`== ${tag} ${w}x${h} ${set} foes ${foes}: ${how}, round ${r.round}, game minutes ${r.over ? r.over.mins : Math.round((r.now || 0) / 6e4)}, took ${Math.round((Date.now() - t0) / 1000)} s, errors ${errs.length}, smallest view ${R.min}px, ${R.bodies} bodies looked at`);
   console.log('scenes', JSON.stringify(R.log)); console.log('kinds', R.seen.join(' ')); console.log('taps', JSON.stringify(R.clicks));
   for (const k in R.bad) console.log('  !!', k, 'x' + R.bad[k].length, '|', [...new Set(R.bad[k])].slice(0, 4).join(' | '));
   if (process.env.SHOTS) { await g.ev(() => { Stage.blind = false; }); await g.wait(2500); await g.shot(path.join(process.env.SHOTS, 'soak-' + tag + '.png')); }

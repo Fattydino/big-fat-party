@@ -21,7 +21,7 @@ const Guide = (() => {
   UI.acts.read = c => UI.sheet(C[c].name, `<div class="oneof"><img alt="" src="${pic(C[c].pic)}"><p>${chip(c)}<span>${esc(C[c].text)}</span><span class="win">${C[c].auto ? 'Just keep it. It works when somebody attacks you.' : 'Play it on your turn, before you roll.'}</span></p></div>`, { foot: got });
 
   // ---- mini-games --------------------------------------------------------------------------------
-  const MP = { fridge: ['pizza', 'cake', 'drumstick'], race: ['trophy'], bounce: ['pancakes'], pop: ['burger', 'donut', 'pie'], rain: ['burger', 'broccoli', 'donut'], rocket: ['fart', 'burger'], stack: ['burger', 'cheese', 'tomato'], whack: ['broccoli', 'carrot', 'sprout'], pie: ['pie', 'pie'], roll: ['looroll', 'toilet'], memory: ['fries', 'burger', 'soda'], grab: ['kebab', 'salad'], pour: ['mustard', 'pie'], hold: ['toilet'], words: ['menu', 'cookie'], sums: ['menu', 'pizza'], odd: ['donut', 'donutBlue', 'donut'] };
+  const MP = { fridge: ['pizza', 'cake', 'drumstick'], race: ['trophy'], bounce: ['pancakes'], pop: ['burger', 'donut', 'pie'], rain: ['burger', 'broccoli', 'donut'], rocket: ['fart', 'burger'], stack: ['burger', 'cheese', 'tomato'], whack: ['broccoli', 'carrot', 'sprout'], pie: ['pie', 'pie'], roll: ['looroll', 'toilet'], memory: ['fries', 'burger', 'soda'], grab: ['kebab', 'salad'], pour: ['mustard', 'pie'], hold: ['toilet'], words: ['menu', 'cookie'], sums: ['menu', 'pizza'], odd: ['donut', 'donutBlue', 'donut'], derby: ['trophy', 'fart'], fact: ['toilet', 'looroll'], higher: ['burger', 'carrot'], order: ['hotdog', 'fries', 'soda'], soup: ['curry', 'forkknife'], map: ['pie', 'pie'], lot: ['menu', 'pizza', 'nugget'], blur: ['cloche'] };
   const touch = () => matchMedia('(pointer: coarse)').matches;
   // A hand that shows you what to do: hammer away, one well-timed tap, hold and let go, drag, swipe down, tap the right thing, or type.
   const HAND = '<svg viewBox="0 0 64 78" aria-hidden="true"><g stroke="#3a1030" stroke-width="4" stroke-linejoin="round"><rect x="20" y="58" width="32" height="17" rx="5" fill="#2f9dff"/><path d="M24 36V11a6.500 6.500 0 0 1 13 0v16c2-4 10-4 10.500 1 3-3 9-1.500 9 4v14c0 9-6 15-15 15H33c-6 0-9-2-12-7L10.500 39c-3-5 4-9.500 8-5.500z" fill="#ffd9b8"/></g></svg>';
@@ -52,7 +52,7 @@ const Guide = (() => {
     powers: ['Powers', () => { const me = UI.view === 'play' && Play.S && Play.S.players.find(p => p.id === UI.room.me), mine = me ? me.cards : []; const group = (h, l) => l.length ? `<h3 class="grp">${h}</h3><div class="pows">${l.map(c => power(c)).join('')}</div>` : '', of = k => Object.keys(C).filter(c => kind(c) === k);
       return `<p class="lead">Get powers from Snack Boxes and hold up to three. Play one on your turn, <b>before</b> you roll.</p>${group('Yours right now', mine)}${group('Boosts help you', of('nice'))}${group('Attacks hurt somebody else', of('nasty'))}${group('Quiz powers', of('brainy'))}${group('Protection', of('safe'))}`; }],
     games: ['Mini-games', () => { const g = game(), me = UI.view === 'home' ? UI.char : 'kev', now = UI.view === 'play' && Play.scene && Play.scene.g; const l = Object.keys(MiniList); if (now) l.sort((a, b) => (b === now) - (a === now));
-      return `<p class="lead">Everybody plays at the same time. ${esc(Rules.prizes(g.n || 3, g.special, g.teams))}</p><div class="how mgs">${l.map(id => `<div><span class="pics">${pics(id, me, 'baz')}</span><p><b>${esc(MiniList[id].name)}</b>${esc(MiniList[id].how)} <span class="win">${esc(MiniList[id].goal)}</span>${UI.view !== 'play' && Mini.games[id] ? `<button class="b sm green" data-do="tryout" data-v="${id}">Have a go</button>` : ''}</p></div>`).join('')}</div>`; }]
+      return `<p class="lead">Everybody plays at the same time. ${esc(Rules.prizes(g.n || 3, g.special, g.teams))}</p><div class="how mgs">${l.map(id => `<div><span class="pics">${pics(id, me, 'baz')}</span><p><b>${esc(MiniList[id].name)}</b>${esc(MiniList[id].how)} ${esc(MiniList[id].twist || '')} <span class="win">${esc(MiniList[id].goal)}</span>${UI.view !== 'play' && Mini.games[id] ? `<button class="b sm green" data-do="tryout" data-v="${id}">Have a go</button>` : ''}</p></div>`).join('')}</div>`; }]
   };
   // In the middle of a game it opens on whatever is on the screen.
   const here = () => { const k = UI.view === 'play' && Play.scene && Play.scene.k; return /^(turn|aim|num|played|gotcard)$/.test(k) ? 'powers' : /^mini/.test(k) ? 'games' : /^(land|risk|wheel|wheelgot|quiz|topics)$/.test(k) ? 'spaces' : 'basics'; };
@@ -64,13 +64,13 @@ const Guide = (() => {
 
   // ---- a practice go -----------------------------------------------------------------------------
   /* The real mini-game, but shorter, on your own screen only, and nothing counts. It runs on its own clock.
-     o: {me, players: [{id, name, char, color}], done()} */
-  const SHORT = { memory: 18, words: 20, pop: 15, fridge: 16, pour: 13, grab: 13 }; let cur = null;
+     o: {me, players: [{id, name, char, color}], q: things to ask, key: another go with the same key starts further down the list, done()} */
+  const SHORT = { memory: 18, words: 20, pop: 15, fridge: 16, pour: 13, grab: 13, derby: 22, fact: 18, higher: 18, order: 24, soup: 24, map: 22, lot: 22, blur: 18 }; let cur = null, goes = { key: null, n: 0 };
   function practise(id, o) {
-    stop(); const G = MiniList[id], secs = Math.min(G.secs, SHORT[id] || 11), seed = U.newSeed(), r = U.rng(seed), all = o.players.map(p => p.id); let gone = 0, last = performance.now(), held = false;
+    stop(); const G = MiniList[id], secs = Math.min(G.secs, SHORT[id] || 11), seed = U.newSeed(), r = U.rng(seed), all = o.players.map(p => p.id); if (goes.key !== o.key || !o.key) goes = { key: o.key, n: 0 }; else goes.n++; const Q = o.q && o.q.l, at = Q ? Math.ceil(Q.length * .45) * goes.n % Q.length : 0, q = Q ? { l: Q.slice(at).concat(Q.slice(0, at)) } : undefined; let gone = 0, last = performance.now(), held = false;
     const clock = () => { const t = performance.now(); if (!held) gone += t - last; last = t; return gone; };
     const bots = all.filter(p => p !== o.me).map(p => { const b = G.bot(r, r.range(.2, .45), seed), s = typeof b === 'number' ? { score: b } : b; return { p, score: s.score, curve: s.curve || (k => k) }; });
-    const run = Mini.play({ sc: { id: 'try', g: id, who: all, seed, secs, start: 2200 }, me: o.me, players: o.players.map(p => Object.assign({}, p, { bot: p.id !== o.me })), clock, send() {}, host: el.mini, touch: touch() }); run.sid = 'try';
+    const run = Mini.play({ sc: { id: 'try', g: id, who: all, seed, secs, start: 2200, q }, me: o.me, players: o.players.map(p => Object.assign({}, p, { bot: p.id !== o.me })), clock, send() {}, host: el.mini, touch: touch() }); run.sid = 'try';
     const pause = run.pause; run.pause = v => { clock(); held = !!v; pause(v); }; const flag = document.createElement('div'); flag.className = 'mg-try'; flag.textContent = 'Just practising'; run.el.appendChild(flag);
     document.body.classList.add('in-mini', 'trying'); el.pausebtn.classList.remove('hide'); UI.noBubbles(); const me = cur = { run, o, over: 0 };
     me.beat = setInterval(() => {

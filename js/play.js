@@ -44,10 +44,10 @@ const Play = (() => {
   function quizTune() { const l = Sound.Tunes.sets.quiz; UI.music(sc.mode === 'duel' || sc.k === 'bet' || sc.k === 'versus' ? 'duel' : sc.mode === 'gate' ? 'bouncer' : l[S.round % l.length], 1); }
   const studio = (title, col, duo, focus) => { Stage.show('quiz'); const s = Stage.set; s.title(title, col); if (String(s.duo || '') !== String(duo || '')) s.set(duo); s.focus = focus || null; };
 
-  // Tiny the bouncer joins the cast whenever somebody reaches the door.
+  // Tiny the bouncer joins the cast whenever somebody reaches the door, and that is where he belongs, wherever the quiz put him.
   const atDoor = () => sc && (sc.k === 'gate' || sc.k === 'out' || (/^(topics|topic)$/.test(sc.k) && sc.why === 'gate') || (sc.k === 'quiz' && sc.mode === 'gate'));
   function cast() { const l = S.players.map(p => ({ id: p.id, char: p.char, name: p.name, color: color(p) })); if (atDoor()) l.push({ id: 'tiny', char: 'tiny', name: 'Tiny', color: '#3a1030' }); Stage.cast(l); tiny(); }
-  function tiny() { const a = Stage.actor('tiny'); if (!a || Stage.name !== 'board') return; a.away = 1; a.gone = 1; const p = Stage.L.pts[S.board.n]; if (!a.stood) { a.stood = 1; a.put(new THREE.Vector3(p[0] + 2.5, p[1] + .1, p[2] - .3), -.55, 1.12); } }
+  function tiny() { const a = Stage.actor('tiny'); if (!a || Stage.name !== 'board') return; a.away = a.gone = 1; const p = Stage.L.pts[S.board.n], at = new THREE.Vector3(p[0] + 2.5, p[1] + .1, p[2] - .3); if (!(a.pos.distanceTo(at) < 1 && a.to.p.distanceTo(at) < 1)) a.put(at, -.55, 1.12); }
 
   // ---- the race along the top ----------------------------------------------------------------------------------
   function track() {
@@ -189,9 +189,9 @@ const Play = (() => {
       if (sc.st === 'how') {
         if (Guide.trying) return panels();
         if (fresh) { zoneTune(); sfx('fanfare', { v: .7 }); board(cams().group(everyone())); Stage.clearDice(); } ban(null); const me = room.me && P(room.me), foe = S.players.find(p => p !== me) || me;
-        return dock(`<div class="panel up howcard"><div class="go-n">${esc(g.name)}</div><div class="demo"><span class="pics">${Guide.pics(sc.g, (me || foe).char, foe.char)}</span>${Guide.show(sc.g)}</div><p class="hw">${esc(g.how)}</p><p class="ky">${Guide.howTo(sc.g)}</p><p class="facts"><b>${esc(g.goal)}</b> ${sc.secs} seconds. ${esc(Rules.prizes(S.players.length, S.special, S.teams))}</p><div class="ready">${sc.who.map(id => `<img class="${sc.got[id] ? 'y' : ''}" alt="${nm(id)}" src="${face(P(id).char)}" style="--c:${color(P(id))}">`).join('')}</div>${!I ? '' : sc.got[room.me] || (picked && picked.id === sc.id) ? `<p class="q-wait">${waiting()}<span class="dots"></span></p>` : `<div class="two"><button class="b white" data-do="tryit">${tried === sc.id ? 'Another go' : 'Practise'}</button><button class="b green throb" data-do="ready" data-main>Ready!</button></div>`}</div>`);
+        return dock(`<div class="panel up howcard"><div class="go-n">${esc(g.name)}</div><div class="demo"><span class="pics">${Guide.pics(sc.g, (me || foe).char, foe.char)}</span>${Guide.show(sc.g)}</div><p class="hw">${esc(g.how)}</p><p class="ky">${Guide.howTo(sc.g)}</p>${g.twist ? `<p class="tw">${esc(g.twist)}</p>` : ''}${g.view === '3d' ? '' : '<p class="tall">Turn your phone upright for this one: it gets a lot bigger.</p>'}<p class="facts"><b>${esc(g.goal)}</b> ${sc.secs} seconds. ${esc(Rules.prizes(S.players.length, S.special, S.teams))}</p><div class="ready">${sc.who.map(id => `<img class="${sc.got[id] ? 'y' : ''}" alt="${nm(id)}" src="${face(P(id).char)}" style="--c:${color(P(id))}">`).join('')}</div>${!I ? '' : sc.got[room.me] || (picked && picked.id === sc.id) ? `<p class="q-wait">${waiting()}<span class="dots"></span></p>` : `<div class="two"><button class="b white" data-do="tryit">${tried === sc.id ? 'Another go' : 'Practise'}</button><button class="b green throb" data-do="ready" data-main>Ready!</button></div>`}</div>`);
       }
-      if (Guide.trying) Guide.stop(); panels(); if (Mini.cur && Mini.cur.sid === sc.id) return; document.body.classList.add('in-mini'); el.pausebtn.classList.remove('hide'); UI.closeSheet(); UI.noBubbles(); Stage.clearDice(); const id = sc.id, l = Sound.Tunes.sets; UI.music(l.game[sc.g] || seedOf(sc.id).pick(l.mini), 1, true);
+      if (Guide.trying) Guide.stop(); panels(); if (Mini.cur && Mini.cur.sid === sc.id) return; if (sc.q) Bank.remember(sc.q.ids); document.body.classList.add('in-mini'); el.pausebtn.classList.remove('hide'); UI.closeSheet(); UI.noBubbles(); Stage.clearDice(); const id = sc.id, l = Sound.Tunes.sets; UI.music(l.game[sc.g] || seedOf(sc.id).pick(l.mini), 1, true);
       Mini.play({ sc, me: room.me, players: S.players.map(p => ({ id: p.id, name: p.name, char: p.char, color: color(p), bot: p.bot })), clock: clk, send: a => { if (room) room.answer(id, a); }, host: el.mini, touch: touch() }).sid = id; UI.layout();
     },
     minidone(fresh) {
@@ -250,7 +250,7 @@ const Play = (() => {
   // A practice go, while everybody is still reading. Only you can see it, and nothing counts.
   let tried = 0; A.tryit = () => {
     if (!sc || sc.k !== 'mini' || sc.st !== 'how' || !room.me || Guide.trying) return; const id = tried = sc.id, l = Sound.Tunes.sets; panels(); UI.closeSheet(); Stage.clearDice(); UI.music(l.game[sc.g] || seedOf(id).pick(l.mini), 1, true);
-    Guide.practise(sc.g, { me: room.me, players: S.players.map(p => ({ id: p.id, name: p.name, char: p.char, color: color(p) })), done() { if (!on || !sc || sc.id !== id || sc.st !== 'how') return; board(cams().group(everyone())); zoneTune(); draw(false); } }); UI.layout();
+    if (sc.tq) Bank.remember(sc.tq.ids); Guide.practise(sc.g, { me: room.me, q: sc.tq, key: id, players: S.players.map(p => ({ id: p.id, name: p.name, char: p.char, color: color(p) })), done() { if (!on || !sc || sc.id !== id || sc.st !== 'how') return; board(cams().group(everyone())); zoneTune(); draw(false); } }); UI.layout();
   };
   A.emo = () => el.emo.classList.toggle('open'); A.em = v => { room.emote(v); }; A.go = () => room.pause(false);
   // Not in the first moment: a tap meant for the last screen should not wipe away the next one before anybody has seen it.

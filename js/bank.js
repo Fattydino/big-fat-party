@@ -4,7 +4,7 @@
    - sets:   "which of these is NOT a pasta?"
    Every question has an id made from its wording, and every device remembers the ids it has seen, so nothing comes round twice until the box is empty. */
 const Bank = (() => {
-  const TOPICS = [], byId = {}, items = [], guesses = [], idx = new Map(); let seen = new Map(), clock = 1, facts = new Set(), inited = false;
+  const TOPICS = [], byId = {}, items = [], guesses = [], idx = new Map(); let seen = new Map(), clock = 1, facts = new Set(), inited = false; const raw = { tables: {}, most: {}, sets: [], truths: [], pics: [] };   // the bare facts, for the mini-games in brain.js
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   const norm = s => { const n = plain(s); return n || String(s).trim(); }, plain = s => String(s).replace(/(^|[^\p{L}\p{N}])-(?=\d)/gu, '$1minus').toLowerCase().replace(/^(the|a|an) /, '').replace(/[^\p{L}\p{N}]+/gu, '');
 
@@ -52,12 +52,12 @@ const Bank = (() => {
   function lines(t, s, text, o = {}) { for (const l of text.split('\n')) { const p = l.trim(); if (!p) continue; const [d, q, a, b, c, e, info] = p.split('|').map(x => x.trim()); const w = [b, c, e].filter(x => x !== undefined && x !== ''); if (!a || !w.length) continue; put({ h: hash(q + '=' + a), t, s, d: +d || 2, f: norm(a) + norm(q).slice(0, 12), make: () => ({ t: q, a, w, info: info || null, pic: o.pic }) }); } }
 
   /* truths(text): 1|statement|T or F|the real story. Two options only. */
-  function truths(text) { for (const l of text.split('\n')) { const p = l.trim(); if (!p) continue; const [d, q, a, info] = p.split('|').map(x => x.trim()), yes = /^t/i.test(a); put({ h: hash('tf' + q), t: 'true', s: 'mix', d: +d || 2, f: 'tf' + norm(q).slice(0, 24), make: () => ({ t: q, a: yes ? 'True' : 'False', w: [yes ? 'False' : 'True'], tf: 1, info: info || null }) }); } }
+  function truths(text) { for (const l of text.split('\n')) { const p = l.trim(); if (!p) continue; const [d, q, a, info] = p.split('|').map(x => x.trim()), yes = /^t/i.test(a); raw.truths.push({ h: hash('tf' + q), t: q, a: yes ? 1 : 0, d: +d || 2, info: info || '' }); put({ h: hash('tf' + q), t: 'true', s: 'mix', d: +d || 2, f: 'tf' + norm(q).slice(0, 24), make: () => ({ t: q, a: yes ? 'True' : 'False', w: [yes ? 'False' : 'True'], tf: 1, info: info || null }) }); } }
 
   /* table(name, columns, rows, forms). A form: { t, s, d, q: 'Text with {column}', a: 'answer column', k: 'column the wrong ones must not share', near: 'column to prefer when picking wrong ones', pic, info, year } */
   function table(name, cols, text, forms) {
     const C = cols.split(' '), rows = text.split('\n').map(l => l.trim()).filter(Boolean).map((l, i) => { const v = l.split('|').map(x => x.trim()), o = { _i: i }; C.forEach((c, j) => { o[c] = v[j] || ''; }); return o; });
-    const also = r => r.also ? r.also.split(';').map(norm) : [];   // other answers that are true as well, so never offered as wrong ones
+    (raw.tables[name] = raw.tables[name] || []).push(...rows); const also = r => r.also ? r.also.split(';').map(norm) : [];   // other answers that are true as well, so never offered as wrong ones
     forms.forEach((f, fi) => {
       const pool = rows.filter(r => r[f.a] && (!f.need || r[f.need]) && (!f.k || r[f.k])); if (pool.length < 5 && !f.year && !f.opts) return;
       const vals = r => String(r[f.k] || '').split(';').map(norm), ans = v => f.first ? v.split(';')[0].trim() : v;
@@ -65,7 +65,7 @@ const Bank = (() => {
         const qs = Array.isArray(f.q) ? f.q : [f.q], key = name + fi + '/' + norm(r[C[0]]) + (f.k && f.k !== C[0] ? '/' + norm(r[f.k]) : ''), fill = s => s.replace(/\{(\w+)\}/g, (_, c, at) => { let v = ans(String(r[c])); if (at && THE.test(v)) v = 'the ' + v; if (f.lc && at && !f.lc.test(v)) v = v[0].toLowerCase() + v.slice(1); return f.low && at ? v.replace(/^The /, 'the ') : v; }).replace(/^\p{Ll}/u, x => x.toUpperCase()).replace(/(\S*)([?.!] )(\p{Ll})/gu, (m, w, p, c) => p === '. ' && SHORT.test(w) ? m : w + p + c.toUpperCase());
         const nz = f.big ? String : norm, aa = nz(ans(String(r[f.a]))), kk = f.k ? nz(ans(String(r[f.k]))) : ''; if (!f.year && !f.big && !f.loose && aa.length > 3 && (qs.some(q => norm(fill(q)).includes(aa)) || (kk.length > 3 && aa.includes(kk)))) return;   // the answer is in the question
         const same = f.year ? hash('y' + norm(r[C[0]]) + r[f.a]) : 0; if (f.year && +r[f.a] >= 1000) guesses.push(Object.assign({ h: same, t: fill(qs[0]), a: +r[f.a], unit: '', step: 1, info: f.info ? fill(f.info) : null, year: 1, auto: 1, topic: f.t, f: name + r._i }, era(+r[f.a])));
-        put({ h: same || hash(key), k: hash(key), t: f.t, s: f.s, d: f.d ? (typeof f.d === 'number' ? f.d : clampD(+r[f.d] + (f.dd || 0))) : 2, f: name + r._i, make: R => {
+        put({ h: same || hash(key), k: hash(key), tab: name, form: f, row: r, t: f.t, s: f.s, d: f.d ? (typeof f.d === 'number' ? f.d : clampD(+r[f.d] + (f.dd || 0))) : 2, f: name + r._i, make: R => {
           const right = ans(String(r[f.a])), rn = nz(right), rk = norm(r[f.k] || ''), al = also(r), used = new Set([rn]), w = [], inside = (a, b) => a.length > 3 && b.length > 3 && (a.includes(b) || b.includes(a)), from = l => { for (const x of R.shuffle(l)) { if (w.length > 2) return; const v = ans(String(x[f.a])), n = nz(v); if (!n || used.has(n) || (!f.big && inside(n, rn)) || al.includes(n)) continue; if (f.k && x[f.k]) { const xk = norm(x[f.k]); if (also(x).includes(rk) || (!f.big && !f.opts && f.k !== C[0] && inside(xk, rk))) continue; }
             if (f.k) { const mine = vals(r); if (vals(x).some(z => mine.includes(z))) continue; } if (x.grp && x.grp === r.grp) continue; if (String(r[f.a]).split(';').map(nz).includes(n)) continue; used.add(n); w.push(v); } };
           if (f.year) return { t: fill(R.pick(qs)), a: right, w: years(+r[f.a], R, f.year), info: f.info ? fill(f.info) : null, sort: 1, pic: f.pic && fill(f.pic) };
@@ -85,8 +85,8 @@ const Bank = (() => {
 
   /* most(name, {topic..}, 'Question?', rows 'name|number'): pick the biggest (or smallest) of four. */
   function most(name, o, text) {
-    const rows = text.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [n, v] = l.split('|'); return { n: n.trim(), v: parseFloat(v) }; }).sort((a, b) => a.v - b.v), gap = o.gap || 1.15; if (o.ask) sizes(name, o, rows);
-    (o.low ? ['q', 'low'] : ['q']).forEach(side => { const L = side === 'low' ? rows.slice().reverse() : rows; L.forEach((r, i) => { if (i < 5) return; put({ h: hash(name + side + norm(r.n)), t: o.t, s: o.s, d: o.d || 2, f: name + r.n, make: R => { const ok = L.slice(0, i).filter(x => side === 'low' ? x.v >= r.v * gap : x.v * gap <= r.v), w = []; for (const x of R.shuffle(ok.slice(-10))) { if (w.length > 2) break; w.push(x.n); } return w.length < 3 ? null : { t: o[side], a: r.n, w, info: o.unit ? `${r.n}: ${fmt(r.v)} ${o.unit}.` : null }; } }); }); });
+    const rows = text.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [n, v] = l.split('|'); return { n: n.trim(), v: parseFloat(v) }; }).sort((a, b) => a.v - b.v), gap = o.gap || 1.15; raw.most[name] = { o, rows }; if (o.only) return; if (o.ask) sizes(name, o, rows);
+    (o.low ? ['q', 'low'] : ['q']).forEach(side => { const L = side === 'low' ? rows.slice().reverse() : rows; L.forEach((r, i) => { if (i < 5 || L.slice(0, i).filter(x => side === 'low' ? x.v >= r.v * gap : x.v * gap <= r.v).length < 3) return; put({ h: hash(name + side + norm(r.n)), t: o.t, s: o.s, d: o.d || 2, f: name + r.n, make: R => { const ok = L.slice(0, i).filter(x => side === 'low' ? x.v >= r.v * gap : x.v * gap <= r.v), w = []; for (const x of R.shuffle(ok.slice(-10))) { if (w.length > 2) break; w.push(x.n); } return w.length < 3 ? null : { t: o[side], a: r.n, w, info: o.unit ? `${r.n}: ${fmt(r.v)} ${o.unit}.` : null }; } }); }); });
   }
   // A tidy number near x, going up. The scale is picked from the name, so it never gives the answer away.
   const tidy = x => { const p = Math.pow(10, Math.floor(Math.log10(x))); return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map(k => k * p).find(v => v >= x); };
@@ -95,7 +95,7 @@ const Bank = (() => {
 
   /* set(topic, sub, difficulty, 'a type of pasta', 'members', 'impostors'). Start with ! for your own 'Which of these ...?', or give both questions with // between them. */
   function set(t, s, d, name, yes, no, info) {
-    const Y = yes.split(',').map(x => x.trim()).filter(Boolean), N = no.split(',').map(x => x.trim()).filter(Boolean), two = name.split('//'), what = name.replace(/^!/, ''), is = two[1] ? two[0] : name[0] === '!' ? `Which of these ${what}?` : `Which of these is ${what}?`, not = two[1] ? two[1] : name[0] === '!' ? null : `Which of these is NOT ${what}?`;
+    const Y = yes.split(',').map(x => x.trim()).filter(Boolean), N = no.split(',').map(x => x.trim()).filter(Boolean), two = name.split('//'); raw.sets.push({ t, s, d, name, Y, N }); const what = name.replace(/^!/, ''), is = two[1] ? two[0] : name[0] === '!' ? `Which of these ${what}?` : `Which of these is ${what}?`, not = two[1] ? two[1] : name[0] === '!' ? null : `Which of these is NOT ${what}?`;
     if (not) N.forEach(n => put({ h: hash('not' + what + norm(n)), t, s, d, f: 'set' + what + n, make: R => ({ t: not, a: n, w: R.shuffle(Y).slice(0, 3), info: info || null }) }));
     Y.forEach(y => put({ h: hash('is' + what + norm(y)), t, s, d, f: 'set' + what + y, make: R => ({ t: is, a: y, w: R.shuffle(N).slice(0, 3), info: info || null }) }));
   }
@@ -164,10 +164,10 @@ const Bank = (() => {
   const OTN = { 9: 'General Knowledge', 10: 'Entertainment: Books', 11: 'Entertainment: Film', 12: 'Entertainment: Music', 14: 'Entertainment: Television', 15: 'Entertainment: Video Games', 17: 'Science & Nature', 18: 'Science: Computers', 13: 'Entertainment: Musicals & Theatres', 16: 'Entertainment: Board Games', 24: 'Politics', 25: 'Art', 26: 'Celebrities', 20: 'Mythology', 21: 'Sports', 22: 'Geography', 23: 'History', 27: 'Animals', 28: 'Vehicles', 29: 'Entertainment: Comics', 19: 'Science: Mathematics', 30: 'Science: Gadgets', 32: 'Entertainment: Cartoon & Animations' };
 
   const V = typeof document !== 'undefined' && document.currentScript ? (/\?.*$/.exec(document.currentScript.src) || [''])[0] : '';   // the version on this file, passed on to the ones it loads
-  const FILES = ['world', 'screen', 'music', 'past', 'nature', 'plate', 'play', 'words', 'mixed', 'otdb', 'more'];
+  const FILES = ['world', 'screen', 'music', 'past', 'nature', 'plate', 'play', 'words', 'mixed', 'otdb', 'more', 'brainy'];
   // Only the host needs the questions, so they are fetched when somebody hosts or plays solo.
   function load(base = 'js/content/') { if (inited) return inited; return inited = Promise.all(FILES.map(f => new Promise(res => { const s = document.createElement('script'); s.src = base + f + '.js' + V; s.async = false; s.onload = () => res(1); s.onerror = () => res(0); document.head.appendChild(s); }))).then(a => { if (!items.length) { inited = false; throw new Error('no questions'); } return a; }); }
 
-  return { TOPICS, byId, lines, truths, table, most, set, gen, guess, draw, guessQ, topics, count, load, live, begin, merge, memory, remember, season, FILES, V, get size() { return items.length; }, get guesses() { return guesses.length; }, _: { items, guesses, hash, norm, addLive, seen: () => seen } };
+  return { TOPICS, byId, lines, truths, table, most, set, gen, guess, draw, guessQ, topics, count, load, live, begin, merge, memory, remember, season, FILES, V, get size() { return items.length; }, get guesses() { return guesses.length; }, _: { items, guesses, raw, hash, norm, use, cap, THE, addLive, isNew: x => !seen.has(x.h) && !facts.has(x.f), fact: f => facts.add(f), age, seen: () => seen } };
 })();
 if (typeof module !== 'undefined') module.exports = Bank;

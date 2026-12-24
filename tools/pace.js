@@ -2,7 +2,7 @@
 // usage: node tools/pace.js
 global.U = require('../js/util.js'); global.Rules = require('../js/rules.js'); const Engine = require('../js/engine.js'), Minis = require('../js/games/list.js');
 let qn = 0; const topics = Array.from({ length: 12 }, (_, i) => ({ id: 't' + i, subs: [{ id: 'a' }, { id: 'b' }] }));
-const bank = { topics: () => topics, draw: o => ({ id: ++qn, t: 'x'.repeat(60), o: ['aaaaaaaa', 'bbbbbbbb', 'cccccccc', 'dddddddd'], c: o.r.int(0, 3), topic: o.t || 't1', sub: 'a', d: o.d, info: 'y'.repeat(50) }), guess: r => ({ id: ++qn, t: 'How many?', a: r.int(10, 90), min: 0, max: 100, step: 1 }) };
+const bank = { topics: () => topics, draw: o => ({ id: ++qn, t: 'x'.repeat(60), o: ['aaaaaaaa', 'bbbbbbbb', 'cccccccc', 'dddddddd'], c: o.r.int(0, 3), topic: o.t || 't1', sub: 'a', d: o.d, info: 'y'.repeat(50) }), pack: () => ({ l: [['x']], ids: [++qn] }), guess: r => ({ id: ++qn, t: 'How many?', a: r.int(10, 90), min: 0, max: 100, step: 1 }) };
 const quiet = async () => { for (let i = 0; i < 40; i++) await null; };
 let bad = 0, seed = 1; const ok = (c, what) => { if (!c) bad++; console.log((c ? '  ok    ' : '  WRONG ') + what); };
 

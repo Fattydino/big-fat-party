@@ -96,7 +96,7 @@ const Rules = (() => {
   // Spaces from start to finish: minutes wanted and number of players in, board length out.
   // The numbers come from thousands of simulated games (tools/sim.js).
   const LENGTHS = { snack: { name: 'Snack', mins: 20 }, meal: { name: 'Meal', mins: 30 }, feast: { name: 'Feast', mins: 45 } };
-  const BOARD = { 2: [60, 88, 110], 3: [50, 76, 104], 4: [42, 64, 94], 5: [38, 57, 84], 6: [34, 51, 78], 7: [32, 47, 72], 8: [30, 44, 67] };
+  const BOARD = { 2: [52, 70, 106], 3: [43, 66, 98], 4: [39, 60, 88], 5: [35, 54, 77], 6: [32, 47, 68], 7: [30, 44, 63], 8: [28, 41, 58] };
   const boardSize = (players, len) => (BOARD[U.clamp(players, 2, 8)] || BOARD[3])[Math.max(0, ['snack', 'meal', 'feast'].indexOf(len))];
 
   // Small groups get two party events at the end of a round, or they would be home in no time.

@@ -19,9 +19,9 @@ You can also play on your own against the computer, with a difficulty slider fro
 - 1 v 1, 1 v 1 v 1, everybody for themselves, teams, and 1 v 2. Up to 8 players.
 - Three lengths: a Snack (about 20 minutes), a Meal (about 30) or a Feast (about 45).
 - Nobody gets rushed: every screen stays up until everybody has tapped **Next**. The host can change that, and the time to answer, in Settings or in the Menu during a game.
-- 34 quiz topics and more than 17,000 questions. Each device remembers what it has been asked, so questions don't come round again for a very long time.
-- 18 mini-games: sumo, frantic tapping, perfect timing and plenty of eating.
-- 16 cards, a wheel of fortune, a rude toilet space, and a bouncer called Tiny.
+- 34 quiz topics and more than 18,000 questions. Each device remembers what it has been asked, so questions don't come round again for a very long time.
+- 26 mini-games: 18 silly ones, with sumo, frantic tapping, perfect timing and plenty of eating, and 8 brainy ones, from Quiz Derby on space hoppers to splatting countries on a map. They get harder as they go. You can have only the silly ones, only the brainy ones, or both.
+- 16 powers, a wheel of fortune, a rude toilet space, and a bouncer called Tiny.
 
 ## Putting it online
 
@@ -37,7 +37,7 @@ Players' devices talk to each other directly. The host's device runs the game, s
 | --- | --- |
 | `js/engine.js`, `js/rules.js` | The rules, turns, powers and spaces |
 | `js/bank.js`, `js/content/` | The questions. To add one, copy a line in `js/content/more.js` |
-| `js/games/` | The mini-games |
+| `js/games/`, `js/brain.js` | The mini-games, and what the brainy ones ask |
 | `js/gfx/` | The 3D characters, islands and food |
 | `js/audio.js`, `js/tunes.js` | Every sound and tune, all made by the game itself |
 | `js/net.js`, `js/room.js` | Joining by code |
