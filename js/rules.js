@@ -26,29 +26,29 @@ const Rules = (() => {
 
   // How often each space turns up, and what it says on the tin.
   const SPACES = {
-    quiz: { w: 24, name: 'Quiz Bite', text: 'One question for everyone. Right answers move: 2 for you, 1 for the rest.' },
+    quiz: { w: 24, name: 'Quiz Bite', text: 'One question for everyone. Right answers move: 2 for you, 1 for the rest.', them: 'One question for everyone. Right answers move: 2 for {N}, 1 for the rest.' },
     card: { w: 14, name: 'Snack Box', text: 'Grab a power card.' },
-    feast: { w: 11, name: 'Quiz Feast', text: 'You pick the topic. Three questions for everyone.' },
-    duel: { w: 11, name: 'Food Fight', text: 'Pick a rival and a topic. Winner takes the spaces.' },
+    feast: { w: 11, name: 'Quiz Feast', text: 'You pick the topic. Three questions for everyone.', them: '{N} picks the topic. Three questions for everyone.' },
+    duel: { w: 11, name: 'Food Fight', text: 'Pick a rival and a topic. Winner takes the spaces.', them: '{N} picks a rival and a topic. Winner takes the spaces.' },
     mini: { w: 11, name: 'Mini-Game', text: 'Everybody plays!' },
     boost: { w: 9, name: 'Fart Boost', text: 'Blown forward 3 spaces.' },
     slip: { w: 9, name: 'Banana Skin', text: 'Slip back 2 spaces.' },
-    risk: { w: 8, name: 'Risk It for a Biscuit', text: 'Pick a harder question for a bigger prize.' },
+    risk: { w: 8, name: 'Risk It for a Biscuit', text: 'Pick a harder question for a bigger prize.', them: '{N} can pick a harder question for a bigger prize.' },
     wheel: { w: 7, name: 'Wheel of Misfortune', text: 'Spin it and see who suffers.' },
-    loo: { w: 5, name: 'Toilet Trouble', text: 'Your next roll can only be 1 to 3.' }
+    loo: { w: 5, name: 'Toilet Trouble', text: 'Your next roll can only be 1 to 3.', them: '{S} next roll can only be 1 to 3.' }
   };
 
   const WHEEL = {
     burp: { name: 'Burp Quake', text: 'The leader is burped back 4.', c: '#ff3347', pic: 'soda' },
     meals: { name: 'Meals on Wheels', text: 'Last place is driven forward 5.', c: '#2f9dff', pic: 'hotdog' },
     refill: { name: 'Free Refills', text: 'Everyone gets a card.', c: '#ffc81f', pic: 'sodaBlue' },
-    eat: { name: 'All You Can Eat', text: 'Move forward 4!', c: '#18c48f', pic: 'burger' },
-    poison: { name: 'Food Poisoning', text: 'Go back 3. Ugh.', c: '#8a5a34', pic: 'curry' },
+    eat: { name: 'All You Can Eat', text: 'Move forward 4!', them: '{N} moves forward 4!', c: '#18c48f', pic: 'burger' },
+    poison: { name: 'Food Poisoning', text: 'Go back 3. Ugh.', them: '{N} goes back 3. Ugh.', c: '#8a5a34', pic: 'curry' },
     happy: { name: 'Happy Hour', text: 'Everyone moves forward 2.', c: '#ff6fc3', pic: 'cupcake' },
     party: { name: 'Bonus Game', text: 'Surprise mini-game!', c: '#9b4dff', pic: 'gamepad' },
     queue: { name: 'Toilet Queue', text: 'Everyone else can only roll 1 to 3 next turn.', c: '#8fdcff', pic: 'toilet' },
-    nugget: { name: 'Golden Nugget', text: 'Roll again right now!', c: '#ff8a1f', pic: 'nugget' },
-    snatch: { name: 'Snack Attack', text: 'Steal a card from everyone.', c: '#a8e02a', pic: 'hand' }
+    nugget: { name: 'Golden Nugget', text: 'Roll again right now!', them: '{N} rolls again right now!', c: '#ff8a1f', pic: 'nugget' },
+    snatch: { name: 'Snack Attack', text: 'Steal a card from everyone.', them: '{N} steals a card from everyone.', c: '#a8e02a', pic: 'hand' }
   };
 
   // One of these changes the rules a little in every game.
@@ -78,6 +78,16 @@ const Rules = (() => {
   const STEP = { waddle: 420, bounce: 440, roll: 250, belly: 300 };
   const travel = (how, move, n) => how === 'walk' ? 350 + n * (STEP[move] || 400) + 550 : how === 'slip' ? 900 + n * 130 : how === 'fly' ? 1250 + Math.min(8, n) * 45 : how === 'lasso' ? 1500 : how === 'swap' ? 1900 : 1200;
 
-  return { MAX_PLAYERS, HAND, CARDS, NORMAL, LOO, SPACES, WHEEL, SPECIALS, LENGTHS, boardSize, events, travel, STEP };
+  // How the game gets from one screen to the next. tap = it waits until everybody has tapped. The others go by themselves:
+  // read = how long a screen full of words stays, pass = how long a short message stays (1 = a comfortable read).
+  const PACE = { tap: { pass: 1 }, slow: { read: 1.2, pass: 1 }, quick: { read: .6, pass: .65 } };
+  // A comfortable read of so many letters, in milliseconds. Nobody is racing here.
+  const reading = n => U.clamp(1800 + n * 60, 3500, 15000);
+  // Time to answer: first a while to read the question with the clock standing still, then this long to think.
+  const THINK = 15000, SLOW = 1.6;
+  // Playing with others, this is how long everybody waits for the last person to tap.
+  const PATIENCE = 30000;
+
+  return { MAX_PLAYERS, HAND, PACE, reading, THINK, SLOW, PATIENCE, CARDS, NORMAL, LOO, SPACES, WHEEL, SPECIALS, LENGTHS, boardSize, events, travel, STEP };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;

@@ -3,13 +3,13 @@
    Guest = a window onto somebody else's room.
    Both give the screens the same things: L (lobby), S (game), me, answer(), clock() and events. */
 const Room = (() => {
-  const VER = 1, COL = ['#ff3b4e', '#22a8ff', '#ffb800', '#2fbf55', '#8b4dff', '#ff7a1f', '#ff5fae', '#10bfae'], TEAM = [{ name: 'Team Burger', color: '#ff3b4e', pic: 'burger' }, { name: 'Team Pizza', color: '#22a8ff', pic: 'pizza' }], LIMIT = Rules.MAX_PLAYERS, QUIET = 11000;
+  const VER = 2, COL = ['#ff3b4e', '#22a8ff', '#ffb800', '#2fbf55', '#8b4dff', '#ff7a1f', '#ff5fae', '#10bfae'], TEAM = [{ name: 'Team Burger', color: '#ff3b4e', pic: 'burger' }, { name: 'Team Pizza', color: '#22a8ff', pic: 'pizza' }], LIMIT = Rules.MAX_PLAYERS, QUIET = 11000;
   const now = () => performance.now(), say = (pool, r) => Lines.say(pool, r), cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
   const people = () => People.LIST.filter(c => c.id !== 'santa' || Bank.season());
   const colorOf = (L, p) => L.set.mode === 'teams' ? TEAM[p.team] ? TEAM[p.team].color : '#888' : COL[Math.max(0, L.players.indexOf(p)) % COL.length];
   // Timers in a worker keep going when the host flicks to another tab.
   function ticker(ms, fn) { let w = null, i = 0; try { w = new Worker(URL.createObjectURL(new Blob([`setInterval(()=>postMessage(0),${ms})`], { type: 'text/javascript' }))); w.onmessage = fn; w.onerror = () => { if (!i) i = setInterval(fn, ms); }; } catch (e) { i = setInterval(fn, ms); } return () => { if (w) w.terminate(); clearInterval(i); }; }
-  const DEF = { mode: 'ffa', length: 'meal', diff: 'mixed', topics: null, timer: 'normal', skill: 45 };
+  const DEF = { mode: 'ffa', length: 'meal', diff: 'mixed', topics: null, timer: 'normal', pace: 'tap', skill: 45 };
   // A tab keeps the same ticket, so a refresh puts you back in your seat.
   const ticket = () => { let t = null; try { t = sessionStorage.getItem('bfp.ticket'); if (!t) sessionStorage.setItem('bfp.ticket', t = U.uid(18)); } catch (e) { t = t || U.uid(18); } return t; };
 
@@ -78,7 +78,8 @@ const Room = (() => {
     setTeam(id, t) { const p = this.L.players.find(q => q.id === id); if (!p || this.L.phase !== 'lobby' || !(t in TEAM)) return; p.team = t; p.fixed = 1; this.lobby(); }
     // Share people out: 1 v 1, 1 v 2, 2 v 2...  Anyone who has picked a side stays there.
     teams() { const l = this.L.players, n = [0, 0]; for (const p of l) if (p.fixed) n[p.team]++; for (const p of l) if (!p.fixed) { p.team = n[0] <= n[1] ? 0 : 1; if (l.length === 3 && l.filter(q => q.fixed).length === 0) p.team = p === l[0] ? 0 : 1; n[p.team]++; } }
-    set(o) { Object.assign(this.L.set, o); U.store.set('set', this.L.set); if ('skill' in o) this.skill(); if (o.mode === 'teams') { for (const p of this.L.players) p.fixed = 0; this.teams(); } this.lobby(); }
+    set(o) { Object.assign(this.L.set, o); U.store.set('set', this.L.set); if (this.E) for (const k of ['pace', 'timer']) if (k in o) this.E.setPace({ [k]: o[k] });   // these two can change in the middle of a game
+      if ('skill' in o) this.skill(); if (o.mode === 'teams') { for (const p of this.L.players) p.fixed = 0; this.teams(); } this.lobby(); }
     skill() { for (const p of this.L.players) if (p.bot) p.skill = U.clamp(Math.round(this.L.set.skill + (this.mix[p.id] || 0)), 1, 100); }
     foes(n) { const L = this.L; n = U.clamp(n, 1, LIMIT - 1); U.store.set('foes', n); while (L.players.length - 1 < n) this.addBot(true); while (L.players.length - 1 > n) this.L.players.pop(); this.teams(); this.lobby(); }
     lobby() { this.L.v++; for (const c of this.all()) c.send({ k: 'L', L: this.L }); if (this.on.lobby) this.on.lobby(this.L); }
@@ -95,7 +96,7 @@ const Room = (() => {
       Bank.begin([Bank.memory(), ...Object.values(this.mem)]); if (!this.fresh) { this.fresh = 1; Bank.live(n => { this.extra = n; }).catch(() => {}); }
       const z = U.rand.shuffle(Object.keys(World.ZONES).filter(k => k !== 'xmas')), n = L.set.length === 'feast' ? 7 : L.set.length === 'meal' ? 6 : 5, zones = z.slice(0, Bank.season() ? n - 1 : n); if (Bank.season()) zones.splice(U.rand.int(0, zones.length), 0, 'xmas');
       const sky = U.rand.pick(['day', 'day', 'sunset', 'mint', 'night']);
-      this.game({ players: L.players.map(p => ({ id: p.id, name: p.name, char: p.char, team: p.team, bot: p.bot, skill: p.skill, online: p.online })), settings: { mode: L.set.mode, length: L.set.length, diff: L.set.diff, topics: L.set.topics, timer: L.set.timer }, theme: { zones, sky }, code: L.code });
+      this.game({ players: L.players.map(p => ({ id: p.id, name: p.name, char: p.char, team: p.team, bot: p.bot, skill: p.skill, online: p.online })), settings: { mode: L.set.mode, length: L.set.length, diff: L.set.diff, topics: L.set.topics, timer: L.set.timer, pace: L.set.pace }, theme: { zones, sky }, code: L.code });
     }
     game(o) {
       Engine.moveOf = c => (People.byId[c] || {}).move || 'waddle'; Engine.diceOf = c => (People.byId[c] || {}).dice || Rules.NORMAL; Engine.favOf = c => (People.byId[c] || {}).fav || [];
@@ -104,7 +105,7 @@ const Room = (() => {
       E.run().catch(e => { console.error(e); if (this.on.crash) this.on.crash(e); });
     }
     save(j) { if (!j) return U.store.del('save'); U.store.set('save', { v: VER, at: Date.now(), code: this.L.code, L: this.L, keys: this.keys, mem: null, E: j }); }
-    static saved() { const s = U.store.get('save'); return s && s.v === VER && s.E && Date.now() - s.at < 4 * 3600e3 ? s : null; }
+    static saved() { const s = U.store.get('save'); return s && (s.v === VER || s.v === 1) && s.E && Date.now() - s.at < 4 * 3600e3 ? s : null; }
     async resume(s) { await Bank.load(); if (this.dead) return; Bank.begin([Bank.memory()]); this.resumed = true; const d = JSON.parse(s.E); for (const p of d.S.players) p.online = p.bot || p.id === this.me; this.game({ save: d }); if (d.S.players.some(p => !p.bot && !p.online)) this.E.pause('back'); }
     out(t, d) {
       if (t === 's') { this.S = JSON.parse(JSON.stringify(d)); const parts = {}; for (const k in this.S) parts[k] = JSON.stringify(this.S[k]); for (const c of this.all()) this.push(c, parts); if (this.on.state) this.on.state(this.S); }
@@ -116,15 +117,15 @@ const Room = (() => {
     beat() {
       if (this.dead) return; const t = now(), dt = Math.min(4000, t - this.last); this.last = t; if (this.E && this.S !== undefined && !this.hold) { this.E.tick(dt); this.at = t; }
       if (t > (this.scan || 0)) { this.scan = t + 1500; for (const c of this.all()) if (t - c.heard > QUIET) c.close(); if (this.L.phase === 'lobby') for (const p of this.L.players.slice()) if (p.lost && !p.online && t - p.lost > 45000) this.drop(p.id); }
-      if (t > this.chat) { this.chat = t + U.rand.range(4600, 9500); this.chatter(); }
+      if (t > this.chat) { this.chat = t + U.rand.range(6500, 12500); this.chatter(); }
     }
     clock() { return this.E ? this.E.now + (this.E.S.paused || this.hold ? 0 : Math.min(120, now() - (this.at || now()))) : 0; }
     // Somebody always has something to say.
     chatter() {
-      const L = this.L, S = this.S, all = L.players; if (!all.length || (S && S.paused)) return; const k = S && L.phase === 'game' ? (S.scene || {}).k : 'lobby'; if (!/^(lobby|turn|walk|topics|aim|num|risk|wheel|bet|quiz|guess|minidone|over|result|event)$/.test(k)) return; if (/^(quiz|guess)$/.test(k) && (S.scene.rev || U.rand.chance(.55))) return;
+      const L = this.L, S = this.S, all = L.players; if (!all.length || (S && S.paused)) return; const k = S && L.phase === 'game' ? (S.scene || {}).k : 'lobby'; if (!/^(lobby|turn|walk|topics|topic|aim|num|risk|wheel|wheelgot|bet|versus|quiz|guess|land|gotcard|played|minidone|over|result|event|intro)$/.test(k)) return; if (/^(quiz|guess)$/.test(k) && (S.scene.rev || U.rand.chance(.55))) return;
       const p = U.rand.pick(all), g = S && L.phase === 'game' ? S.players.find(q => q.id === p.id) : null; let pool = Lines.idle; if (this.used == null) this.used = []; const mates = all.filter(q => q !== p);
       if (k === 'quiz' || k === 'guess') pool = Lines.quiz; else if (g && g.fx.loo) pool = Lines.loo; else if (g && !g.done && U.rand.chance(.25)) { const o = S.players.slice().sort((a, b) => b.pos - a.pos); if (o[0].id === p.id && S.round > 1) pool = Lines.first; else if (o[o.length - 1].id === p.id && S.round > 1) pool = Lines.last; } if (pool === Lines.idle && Bank.season() && U.rand.chance(.14)) pool = Lines.xmas;
-      if (pool === Lines.idle && mates.length && U.rand.chance(.24)) { const q = U.rand.pick(mates), d = U.rand.pick(Lines.duets.filter(x => !this.used.includes(x[0]))) || Lines.duets[0]; this.used.push(d[0]); this.chat += d.length * 2300; d.forEach((t, i) => setTimeout(() => { if (!this.dead && this.S === S || (this.S && this.S.scene && this.S.scene.k !== 'gag' && this.S.scene.k !== 'mini')) this.fx({ k: 'say', p: i % 2 ? q.id : p.id, t }); }, i * 2300)); }
+      if (pool === Lines.idle && mates.length && U.rand.chance(.24)) { const q = U.rand.pick(mates), d = U.rand.pick(Lines.duets.filter(x => !this.used.includes(x[0]))) || Lines.duets[0]; this.used.push(d[0]); const gap = 3300; this.chat += d.length * gap; d.forEach((t, i) => setTimeout(() => { if (!this.dead && this.S === S || (this.S && this.S.scene && this.S.scene.k !== 'gag' && this.S.scene.k !== 'mini')) this.fx({ k: 'say', p: i % 2 ? q.id : p.id, t }); }, i * gap)); }
       else { const fresh = pool.filter(x => !this.used.includes(x)), t = U.rand.pick(fresh.length ? fresh : pool); this.used.push(t); this.fx({ k: 'say', p: p.id, t }); } while (this.used.length > 50) this.used.shift();
     }
     // ---- what this device's own player does
@@ -168,8 +169,8 @@ const Room = (() => {
     }
     lost() { if (this.dead || this.end || !this.L) return; this.status('lost'); const again = () => { if (this.dead || this.end) return; this.connect().catch(() => { this.fail = (this.fail || 0) + 1; if (this.dead || this.end) return; this.status(this.fail > 12 ? 'gone' : 'lost'); setTimeout(again, 1500); }); }; setTimeout(again, 400); }
     // Taps can get lost on bad wifi, so keep sending until the host has seen it.
-    answer(s, a) { const o = { k: 'a', s, a }; if (this.c) this.c.send(o); if (!a.skip && !('v' in a)) this.pend = { o, at: now(), n: 0 }; else if (a.fin) [500, 1300].forEach(ms => setTimeout(() => { if (this.c && this.S && this.S.scene && this.S.scene.id === s) this.c.send(o); }, ms)); }
-    check() { const p = this.pend, sc = this.S && this.S.scene; if (!p) return; if (!sc || sc.id !== p.o.s || (sc.got && sc.got[this.me]) || p.n > 8) { this.pend = null; return; } if (now() - p.at > 1100 && this.c) { p.at = now(); p.n++; this.c.send(p.o); } }
+    answer(s, a) { const o = { k: 'a', s, a }; if (this.c) this.c.send(o); if (!('v' in a)) this.pend = { o, at: now(), n: 0 }; else if (a.fin) [500, 1300].forEach(ms => setTimeout(() => { if (this.c && this.S && this.S.scene && this.S.scene.id === s) this.c.send(o); }, ms)); }
+    check() { const p = this.pend, sc = this.S && this.S.scene; if (!p) return; if (!sc || sc.id !== p.o.s || (p.o.a.skip ? !sc.wait || (sc.ok && sc.ok[this.me]) : sc.got && sc.got[this.me]) || p.n > 8) { this.pend = null; return; } if (now() - p.at > 1100 && this.c) { p.at = now(); p.n++; this.c.send(p.o); } }
     say(o) { if (this.c) this.c.send(o); } emote(e) { this.say({ k: 'em', e }); } char(c) { this.want = c; this.say({ k: 'ch', c }); } name(n) { this.nick = cleanName(n); this.say({ k: 'nm', n }); } team(t) { this.say({ k: 'tm', t }); } pause(on) { this.say({ k: 'ps', on }); }
     leave(quiet) { if (this.dead) return; this.dead = true; this.stopTick(); const c = this.c; this.c = null; if (c) { if (!quiet) c.send({ k: 'bye' }); setTimeout(() => c.close(), 250); } }
   }

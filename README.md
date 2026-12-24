@@ -18,6 +18,7 @@ You can also play on your own against the computer, with a difficulty slider fro
 
 - 1 v 1, 1 v 1 v 1, everybody for themselves, teams, and 1 v 2. Up to 8 players.
 - Three lengths: a Snack (about 20 minutes), a Meal (about 30) or a Feast (about 45).
+- Nobody gets rushed: every screen stays up until everybody has tapped **Next**. The host can change that, and the time to answer, in Settings or in the Menu during a game.
 - 34 quiz topics and more than 17,000 questions. Each device remembers what it has been asked, so questions don't come round again for a very long time.
 - 18 mini-games: sumo, frantic tapping, perfect timing and plenty of eating.
 - 16 cards, a wheel of fortune, a rude toilet space, and a bouncer called Tiny.

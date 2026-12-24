@@ -18,10 +18,11 @@ const robot = () => {
   const bad = (what, info) => { const k = (Play.scene ? Play.scene.k : '-') + ': ' + what; (R.bad[k] = R.bad[k] || []).push(info || ''); };
 
   R.audit = () => {
+    if (document.getAnimations) for (const a of document.getAnimations()) { const t = a.effect && a.effect.target; if (t && a.effect.getTiming().iterations !== Infinity && t.closest('#dock, #ban')) a.finish(); }   // measure where things end up, not where they slide in from
     const W = innerWidth, H = innerHeight, dock = $('#dock'), ban = $('#ban'), side = UI.side(), low = innerHeight <= 540;
-    const d = dock.firstElementChild ? box(dock) : null, hb = box($('#hud')).bottom, b = ban.firstChild ? box(ban) : null;
+    const all = [...dock.children].map(box).filter(x => x.height), d = all.length ? { left: Math.min(...all.map(x => x.left)), right: Math.max(...all.map(x => x.right)), top: Math.min(...all.map(x => x.top)), bottom: Math.max(...all.map(x => x.bottom)) } : null; if (d) { d.width = d.right - d.left; d.height = d.bottom - d.top; } const hb = box($('#hud')).bottom, b = ban.firstChild ? box(ban) : null;
     if (d && d.height > 8) {
-      if (d.top < (side && low ? 0 : hb) - 1) bad('panel too tall', Math.round(d.top) + ' ' + dock.innerText.slice(0, 60));
+      if (d.top < (side && low ? 3 : hb - 1)) bad('panel too tall', Math.round(d.top) + ' ' + dock.innerText.replace(/\s+/g, ' ').slice(0, 60));
       if (d.bottom > H + 1) bad('panel off the bottom', String(Math.round(d.bottom)));
       if (d.left < -1 || d.right > W + 1) bad('panel off the side', Math.round(d.left) + ' ' + Math.round(d.right));
       R.min = Math.min(R.min, Math.round(side ? d.left : d.top - hb));
@@ -55,10 +56,11 @@ const robot = () => {
     const k = sc.id + (sc.rev ? 'r' : '') + (sc.st || '') + (sc.res != null ? 's' : ''), now = performance.now();
     if (k !== last) { last = k; at = now; wait = 500 + Math.random() * 1500; R.log[sc.k] = (R.log[sc.k] || 0) + 1; seen.add(sc.k + ':' + (sc.g || sc.c || sc.mode || sc.type || sc.w || '')); R.seen = [...seen]; }
     if (now - at > 75000 && sc.k !== 'over' && !R.stuck) R.stuck = sc.k + ' ' + JSON.stringify(sc).slice(0, 300);
-    if (now - at > 700 && !R['a' + k]) { R['a' + k] = 1; try { R.audit(); } catch (e) { bad('audit crashed', e.message); } }
+    if (now - at > 700 && !R['a' + k]) { R['a' + k] = 1; const was = JSON.stringify(R.bad); try { R.audit(); } catch (e) { bad('audit crashed', e.message); } if (JSON.stringify(R.bad) !== was) { R.bad = JSON.parse(was); R.hold = 14; } }
+    if (R.hold) { if (--R.hold) return; try { R.audit(); } catch (e) { bad('audit crashed', e.message); } }
     if (Mini.cur && document.body.classList.contains('in-mini')) return poke();
     if (now - at < wait || sc.k === 'over') return;
-    if ($('#dock [data-do=usecard]')) return void press(Math.random() < .85 ? $('[data-do=usecard]') : $('[data-do=cardback]'));
+    if ($('#dock [data-do=cardback]')) return void press(Math.random() < .85 && $('#dock [data-do=usecard]') || $('#dock [data-do=cardback]'));
     if (sc.k === 'turn' && Math.random() < .7 && go('#dock button.card:not([data-off])')) return;
     const s = sc.k === 'guess' && !sc.rev && $('[data-slide=guess]');
     if (s && !s.dataset.done) { s.dataset.done = 1; s.value = Math.round(Math.random() * 1000); s.dispatchEvent(new Event('input', { bubbles: true })); return; }
