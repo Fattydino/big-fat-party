@@ -45,7 +45,7 @@ const Rules = (() => {
     burp: { name: 'Burp Quake', text: 'The leader is burped back 4.', c: '#ff3347', pic: 'soda' },
     meals: { name: 'Meals on Wheels', text: 'Last place is driven forward 5.', c: '#2f9dff', pic: 'hotdog' },
     refill: { name: 'Free Refills', text: 'Everyone gets a power.', c: '#ffc81f', pic: 'sodaBlue' },
-    eat: { name: 'All You Can Eat', text: 'Move forward 4!', them: '{N} moves forward 4!', c: '#18c48f', pic: 'burger' },
+    eat: { name: 'Second Helpings', text: 'Move forward 4!', them: '{N} moves forward 4!', c: '#18c48f', pic: 'burger' },
     poison: { name: 'Food Poisoning', text: 'Go back 3. Ugh.', them: '{N} goes back 3. Ugh.', c: '#8a5a34', pic: 'curry' },
     happy: { name: 'Happy Hour', text: 'Everyone moves forward 2.', c: '#ff6fc3', pic: 'cupcake' },
     party: { name: 'Bonus Game', text: 'Surprise mini-game!', c: '#9b4dff', pic: 'gamepad' },
@@ -80,7 +80,7 @@ const Rules = (() => {
       case 'quiz': return { tag: 'Everybody answers', text: 'One question for everyone.', win: `Get it right and ${you('you move', 'moves')} ${2 + x}, everyone else ${1 + x}.` };
       case 'feast': return { tag: 'Everybody answers', text: `${you('You pick', 'picks')} a topic. Then it's three questions for everyone.`, win: 'Move 1 space for every right answer.' };
       case 'duel': return { tag: (me ? 'You' : N) + ' v a rival', text: `${you('Pick', 'picks')} a rival and a topic. Three questions each.`, win: `Winner goes forward 3, loser goes back 2. ${me ? 'Get all three right and you move double your last roll!' : `All three right and ${N} moves double.`}` };
-      case 'mini': return { tag: 'Everybody plays', text: 'A quick game for everybody. You get to read the rules first.', win: prizes(n, o.special, o.teams) };
+      case 'mini': return { tag: 'Everybody plays', text: 'Everybody plays at the same time. You get to read the rules first.', win: prizes(n, o.special, o.teams) };
       case 'risk': return { tag: solo, text: `${you('Choose', 'chooses')} an easy, medium or hard question.`, win: 'Right: forward 1, 3 or 5. Wrong: back 1, 2 or 3.' };
       case 'wheel': return { tag: 'Could be anybody', text: me ? 'Spin it and see who suffers.' : `${N} spins it. Somebody is going to suffer.`, win: 'It can help you, hurt you or hit everybody.' };
       case 'boost': return { tag: 'Lucky!', text: `A mighty fart blows ${me ? 'you' : N} forward ${o.special === 'windy' ? 5 : 3} spaces.` };

@@ -1441,7 +1441,7 @@
 3|In Battlestar Galactica (2004), what is the name of the President of the Twelve Colonies?|Laura Roslin|William Adama|Tricia Helfer|Harry Stills
 2|What TV show featured older women named Blanche, Rose, Dorothy and Sophia?|The Golden Girls|Cheers|The Wonder Years|Family Ties
 3|What episode of "Mr. Bean" saw him trying to prevent people from seeing him naked?|Mr. Bean in Room 426|Mr. Bean Goes to Town|The Trouble with Mr. Bean|Back to School Mr. Bean
-3|Which of the following Autobot names in Michael Bay's movies was NOT a name for a Transformer in the original 1980's cartoon?|Mudflap|Skids|Sideswipe|Ratchet
+3|Which of these Autobots from the Michael Bay films was NOT in the original 1980s Transformers cartoon?|Mudflap|Skids|Sideswipe|Ratchet
 3|What year was Netflix founded?|1997|1999|2004|2001
 3|Which WWF wrestler had the nickname "The Ayatollah of Rock 'N' Rolla"?|Chris Jericho|Marty Jannetty|Scott Hall|Shawn Michaels
 2|In "Supernatural", what is the name of Sam's brother?|Dean|Dave|Steve|Mike

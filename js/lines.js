@@ -37,7 +37,7 @@ const Lines = (() => {
   const duets = [
     ['Was that you?', 'Yes. And I am proud of it.'], ['Are you going to finish that?', 'Finish what?', 'Never mind. Finished it.'], ['Do I look fat in this?', 'You look fat in everything.'], ['What did you have for lunch?', 'Yes.'], ["I'm starving.", 'We ate four minutes ago.', 'Exactly.'],
     ['Pull my finger.', 'Absolutely not.'], ['I think I lost weight.', 'Look behind you. You will find it.'], ['Your belly touched me.', "It does that. It's friendly."], ['Race you to the end!', 'Race me to the fridge.'], ['Is that gravy on your face?', 'It is for later.'],
-    ['What is the plan?', 'Burger. Then win. Then burger.'], ["You're sweating a lot.", 'It is just my glaze.'], ['I need the toilet.', 'You went at the start!', 'That was a warm-up.'], ['Did you just eat a card?', 'It said Snack Box!']
+    ['What is the plan?', 'Burger. Then win. Then burger.'], ["You're sweating a lot.", 'It is just my glaze.'], ['I need the toilet.', 'You went at the start!', 'That was a warm-up.'], ['Did you just eat the menu?', 'It had pictures!']
   ];
   // The big sign. The first one is by far the most common.
   const gag = ['{N} is so fat.', '{N} ate the last one.', 'It was {N}.', '{N} needs a bigger shirt.', '{N} is still hungry.', '{N} broke the chair.', '{N} had two breakfasts.', 'Yes, {N} really is that fat.', '{N} smells of gravy.', '{N} blocked the toilet.', '{N} got out of breath sitting down.'];
