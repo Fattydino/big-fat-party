@@ -1,6 +1,7 @@
 // Opens the game in WebKit, the engine inside Safari, and drives it with WebDriver.
 // Needs WebKitWebDriver and Xvfb (Ubuntu: apt-get install webkit2gtk-driver xvfb).
-// OLD=13, 14, 150 or 154 opens it in the engine of Safari 13, 14, 15.0 or 15.4 instead. Those live in Docker images made by tools/old-safari.sh.
+// OLD=13, 14, 150 or 154 opens it in the engine of Safari 13, 14, 15.0 or 15.4 instead. Those live in
+// Docker images called oldweb:<n>, each an old Ubuntu with webkit2gtk-driver and xvfb in it: focal's first one (2.28.1) for 13, bionic's last (2.32.4) for 14, impish's first (2.34.0) for 150, jammy's first (2.36.0) for 154.
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn, spawnSync } = require('child_process'), ROOT = path.join(__dirname, '..');
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', txt: 'text/plain' }, wait = ms => new Promise(r => setTimeout(r, ms));
 // the same website, with a little script on top that writes down every error

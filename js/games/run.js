@@ -30,7 +30,7 @@ const Mini = (() => {
   function play(o) {
     if (cur) cur.stop(); const sc = o.sc, id = sc.g, info = MiniList[id], def = games[id], flat = info.view !== '3d', secs = sc.secs, P = o.players, me = P.find(p => p.id === o.me) || null, inGame = !!me && sc.who.includes(o.me) && !me.bot, S = typeof Sound !== 'undefined' ? Sound : null;
     const rivals = P.filter(p => p !== me && sc.who.includes(p.id)), el = document.createElement('div'); el.className = 'mg ' + (flat ? 'mg-flat' : 'mg-3d') + ' mg-' + id;
-    el.innerHTML = `<div class="mg-top"><div class="mg-score"><b>0</b><i>${esc(info.unit)}</i></div><div class="mg-time"><u></u><b>${secs}</b></div></div><div class="mg-mid">${flat ? '<div class="mg-frame"><canvas></canvas></div>' : ''}<div class="mg-big"></div><div class="mg-hint">${esc(o.touch ? info.touch : info.keys)}</div></div><div class="mg-riv"></div>`; o.host.appendChild(el);
+    el.innerHTML = `<div class="mg-top"><div class="mg-score"><b>0</b><i>${esc(info.unit)}</i></div><div class="mg-time"><u></u><b>${secs}</b></div></div><div class="mg-mid">${flat ? '<div class="mg-frame"><canvas></canvas></div>' : ''}<div class="mg-big"></div></div><div class="mg-foot"><div class="mg-hint">${esc(o.touch ? info.touch : info.keys)}</div><div class="mg-riv"></div></div>`; o.host.appendChild(el);
     const $ = s => el.querySelector(s), big = $('.mg-big'), hint = $('.mg-hint'), num = $('.mg-score b'), bar = $('.mg-time u'), clk = $('.mg-time b'), riv = $('.mg-riv'), mid = $('.mg-mid'), cv = $('canvas'), g = cv && cv.getContext('2d'); if (!inGame) { $('.mg-score').style.visibility = 'hidden'; hint.textContent = 'Watching…'; }
     const chips = {}; for (const p of rivals) { const c = document.createElement('div'); c.className = 'mg-chip'; c.style.setProperty('--c', p.color); c.innerHTML = `<img alt="" src="${Sprites.faceUrl(p.char)}"><span>${esc(p.name)}</span><b>0</b>`; riv.appendChild(c); chips[p.id] = { el: c, n: c.lastChild, v: 0 }; }
 
@@ -65,7 +65,7 @@ const Mini = (() => {
     const when = () => (o.clock() - sc.start) / 1000;
     function frame(dt) {
       if (dead) return; if (paused) { if (flat) paint(); return; } const want = sc.start ? when() : -99; if (Math.abs(want - t) > .4) t = want; else t += dt + clamp(want - t - dt, -.004, .004); dt = clamp(dt, .001, .25);
-      if (t < 0) count(); else if (state === 'count') { state = 'play'; m.big('GO!', 'mg-gogo', 700); m.sfx('go'); if (game.start) game.start(); setTimeout(() => hint.classList.remove('on'), info.ask ? 0 : 2600); }
+      if (t < 0) count(); else if (state === 'count') { state = 'play'; m.big('GO!', 'mg-gogo', 700); m.sfx('go'); if (game.start) game.start(); setTimeout(() => hint.classList.remove('on'), 2600); }
       if (state === 'play') { const n = Math.max(1, Math.ceil(dt / .02)); for (let i = 0; i < n && state === 'play'; i++) if (game.tick) game.tick(dt / n, t); const l = Math.ceil(secs - t); if (l !== shown && l >= 0) { shown = l; clk.textContent = l; if (l <= 5 && l > 0) { m.sfx('tick', { v: .7 }); clk.parentNode.classList.add('mg-hurry'); } } bar.style.transform = `scaleX(${clamp(1 - t / secs)})`; report(); if (t >= secs) { m.sfx('clang'); over('Time!'); } }
       else if (game.idle) game.idle(dt, t); if (game.anim) game.anim(dt, t); effects(dt); if (flat) paint();
     }

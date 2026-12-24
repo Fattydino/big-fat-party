@@ -36,7 +36,7 @@ const robot = () => {
     }
     if (b && d && d.height > 8 && !document.body.classList.contains('in-mini')) {
       const ox = Math.min(b.right, d.right) - Math.max(b.left, d.left), oy = Math.min(b.bottom, d.bottom) - Math.max(b.top, d.top);
-      if (ox > 4 && oy > 6) bad('message over the panel', Math.round(ox) + 'x' + Math.round(oy) + ' ' + ban.innerText.slice(0, 50));
+      if (ox > 4 && oy > 6 && !ban.classList.contains('tuck')) bad('message over the panel', Math.round(ox) + 'x' + Math.round(oy) + ' ' + ban.innerText.slice(0, 50));
     }
     if (b) for (const e of $$('#ban .t, #ban .s')) { const x = b.left + e.offsetLeft; if (x < -2 || x + Math.max(e.offsetWidth, e.scrollWidth) > W + 2) bad('message off the side', e.innerText.slice(0, 40)); }
     for (const e of $$('#dock .an > span, #dock .pick > span, #dock .b, #dock .q-text, #dock h3, #dock .row .sc, #dock .card span')) if (e.clientWidth && e.scrollWidth > e.clientWidth + 2) bad('words cut off', e.innerText.slice(0, 40) + ' ' + e.scrollWidth + '>' + e.clientWidth);

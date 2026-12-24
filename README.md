@@ -4,11 +4,13 @@ A party board game for hungry people. Roll the dice, waddle round the island, an
 
 **[Play it here](https://fattydino.github.io/big-fat-party/)**
 
-It runs in any modern web browser: iPhone, iPad, Mac, Windows, Android. Nothing to install.
+It runs in any web browser from the last six years or so: iPhone, iPad, Mac, Windows, Android. Nothing to install.
+
+**Seeing "There isn't a GitHub Pages site here"?** That is GitHub saying the address was typed wrong. It is all small letters, with two dashes: `fattydino.github.io/big-fat-party`. Tapping the link above is easier, and the **Share** button on the front page sends it to somebody else.
 
 ## How to play together
 
-1. Everybody opens the same web address.
+1. Everybody opens the same web address. The **Share** button sends it to them.
 2. One person taps **Host a party** and reads out the four-letter code.
 3. Everybody else types their name and the code. That's it.
 
@@ -39,8 +41,9 @@ Players' devices talk to each other directly. The host's device runs the game, s
 | `js/bank.js`, `js/content/` | The questions. To add one, copy a line in `js/content/more.js` |
 | `js/games/`, `js/brain.js` | The mini-games, and what the brainy ones ask |
 | `js/gfx/` | The 3D characters, islands and food |
-| `js/audio.js`, `js/tunes.js` | Every sound and tune, all made by the game itself |
+| `js/audio.js`, `js/tunes.js` | Every sound and tune, made by the game itself. The few recorded words are in `js/clips.js` |
 | `js/net.js`, `js/room.js` | Joining by code |
+| `js/start.js`, `js/old.js`, `404.html` | Getting going: old Macs, lost files and addresses typed nearly right |
 | `tools/` | Robots that play the game to test it. The website doesn't need them |
 
 Thanks and licences are in [CREDITS.txt](CREDITS.txt). The questions from Open Trivia DB are CC BY-SA 4.0 and the live ones from The Trivia API are CC BY-NC 4.0, so please don't sell the game.
