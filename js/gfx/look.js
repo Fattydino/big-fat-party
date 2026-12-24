@@ -26,13 +26,13 @@ const Look = (() => {
 
   // Soft studio reflections: a gradient room with a few light panels, baked once.
   function env(renderer, top = '#cfe8ff', mid = '#fff2dc', low = '#ff9fb0') {
-    const s = new THREE.Scene();
+    const s = new THREE.Scene(), dim = window.OLD3D ? .5 : 1;   // the old 3D library cannot turn the room down afterwards
     const dome = new THREE.SphereGeometry(10, 24, 16), n = dome.attributes.position.count, col = new Float32Array(n * 3);
     const T = new THREE.Color(top), M = new THREE.Color(mid), L = new THREE.Color(low), c = new THREE.Color();
-    for (let i = 0; i < n; i++) { const y = dome.attributes.position.getY(i) / 10; y > 0 ? c.copy(M).lerp(T, y) : c.copy(M).lerp(L, Math.min(1, -y * 1.6)); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+    for (let i = 0; i < n; i++) { const y = dome.attributes.position.getY(i) / 10; y > 0 ? c.copy(M).lerp(T, y) : c.copy(M).lerp(L, Math.min(1, -y * 1.6)); col[i * 3] = c.r * dim; col[i * 3 + 1] = c.g * dim; col[i * 3 + 2] = c.b * dim; }
     dome.setAttribute('color', new THREE.BufferAttribute(col, 3));
     s.add(new THREE.Mesh(dome, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
-    const panel = (x, y, z, w, h, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
+    const panel = (x, y, z, w, h, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k * dim, k * dim, k * dim), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); };
     panel(-4, 7, 4, 5, 3, 5); panel(6, 5, -2, 3, 4, 2.5); panel(0, 8, -5, 6, 2, 2.5);
     const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(s, .035);
     pm.dispose();

@@ -4,7 +4,7 @@ const { open } = require('./play.js'), { robot } = require('./robot.js'), fs = r
 (async () => {
   const g = await open({ w: +w, h: +h, touch: +touch, tag }), t0 = Date.now(); await g.until(() => typeof UI !== 'undefined' && UI.view === 'home');
   await g.ev(() => { Stage.blind = true; Engine.prototype.run = async function () { window.E = this; }; U.store.set('foes', 7); U.store.set('name', 'Wwwwwwwwwwww'); UI.home(); const s = document.createElement('style'); s.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}'; document.head.appendChild(s); });
-  await g.ev(robot); await g.ev(() => { ROBOT.tick = () => {}; document.querySelector('[data-do=solo]').click(); }); await g.until(() => UI.view === 'lobby'); await g.ev(() => document.querySelector('[data-do=start]').click()); await g.until(() => window.E);
+  await g.ev(require('./clear.js')); await g.ev(robot); await g.ev(() => { ROBOT.tick = () => {}; document.querySelector('[data-do=solo]').click(); }); await g.until(() => UI.view === 'lobby'); await g.ev(() => document.querySelector('[data-do=start]').click()); await g.until(() => window.E);
   const n = await g.ev(part => {
     const S = E.S, ALL = S.players.slice(), long = ['Wwwwwwwwwwww', 'Princess Pud', 'Mmmmmmmmmmmm', 'Grandma Wong', 'Christopher', 'Wilhelmina W', 'Maximillian', 'Bartholomew']; ALL.forEach((p, i) => { p.name = long[i]; }); const L = window.LIST = [], me = ALL[0].id, id = i => ALL[i].id;
     // how many people, how many of them real, and the scene

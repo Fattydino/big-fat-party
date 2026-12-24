@@ -24,6 +24,7 @@ const robot = () => {
   R.clash = () => { if (!ONE.size) for (const s of document.styleSheets) read(s.cssRules); for (const e of $$('body [class*=" "]')) { const c = [...e.classList].filter(x => ONE.has(x)).sort(); for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) { const a = ONE.get(c[i]), b = ONE.get(c[j]), p = Object.keys(a).filter(p => p in b && a[p] !== b[p]); if (p.length && !FINE.includes(c[i] + ' + ' + c[j])) bad('two styles fighting', c[i] + ' + ' + c[j] + ' over ' + p.slice(0, 4).join(', ')); } } };
 
   R.audit = () => {
+    if (window.clear) for (const [k, v] of window.clear()) bad(k, v);   // see tools/clear.js
     if (document.getAnimations) for (const a of document.getAnimations()) { const t = a.effect && a.effect.target; if (t && a.effect.getTiming().iterations !== Infinity && t.closest('#dock, #ban')) a.finish(); }   // measure where things end up, not where they slide in from
     const W = innerWidth, H = innerHeight, dock = $('#dock'), ban = $('#ban'), side = UI.side(), low = innerHeight <= 540;
     const all = [...dock.children].map(box).filter(x => x.height), d = all.length ? { left: Math.min(...all.map(x => x.left)), right: Math.max(...all.map(x => x.right)), top: Math.min(...all.map(x => x.top)), bottom: Math.max(...all.map(x => x.bottom)) } : null; if (d) { d.width = d.right - d.left; d.height = d.bottom - d.top; } const hb = box($('#hud')).bottom, b = ban.firstChild ? box(ban) : null;

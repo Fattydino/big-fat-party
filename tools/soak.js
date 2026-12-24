@@ -11,7 +11,7 @@ const [, , tag = 's', w = 390, h = 844, touch = 1, K = 5, set = '{}', foes = 2, 
     U.store.set('foes', +f); U.store.set('name', 'Pat'); U.store.set('set', Object.assign({}, Room.DEF, JSON.parse(s)));
     Stage.blind = true; UI.home();
   }, [set, foes]);
-  await g.ev(robot);
+  await g.ev(require('./clear.js')); await g.ev(robot);
   await g.ev(() => document.querySelector('[data-do=solo]').click());
   await g.until(() => UI.view === 'lobby'); await g.wait(300);
   await g.ev(() => document.querySelector('[data-do=start]').click());

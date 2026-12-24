@@ -3,7 +3,7 @@
    Guest = a window onto somebody else's room.
    Both give the screens the same things: L (lobby), S (game), me, answer(), clock() and events. */
 const Room = (() => {
-  const VER = 4, COL = ['#ff3b4e', '#22a8ff', '#ffb800', '#2fbf55', '#8b4dff', '#ff7a1f', '#ff5fae', '#10bfae'], TEAM = [{ name: 'Team Burger', color: '#ff3b4e', pic: 'burger' }, { name: 'Team Pizza', color: '#22a8ff', pic: 'pizza' }], LIMIT = Rules.MAX_PLAYERS, QUIET = 11000;
+  const VER = 5, COL = ['#ff3b4e', '#22a8ff', '#ffb800', '#2fbf55', '#8b4dff', '#ff7a1f', '#ff5fae', '#10bfae'], TEAM = [{ name: 'Team Burger', color: '#ff3b4e', pic: 'burger' }, { name: 'Team Pizza', color: '#22a8ff', pic: 'pizza' }], LIMIT = Rules.MAX_PLAYERS, QUIET = 11000;
   const now = () => performance.now(), say = (pool, r) => Lines.say(pool, r), cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 12);
   const people = () => People.LIST.filter(c => c.id !== 'santa' || Bank.season());
   const colorOf = (L, p) => L.set.mode === 'teams' ? TEAM[p.team] ? TEAM[p.team].color : '#888' : COL[Math.max(0, L.players.indexOf(p)) % COL.length];

@@ -296,7 +296,7 @@ const Stage = (() => {
 
   /* The running joke: the music dies, everyone turns to look, the camera swings round to a sign. */
   function gag(ev, text) {
-    if (gagT) gagT.end(); if (ev.kind === 'shout') return everyone(ev); if (ev.kind === 'face') return tooClose(ev); const a = actors.get(ev.p); if (!a) return; const dir = ev.look || 1, P0 = now.p.clone(), L0 = now.l.clone(), F0 = now.f, save = mode, d0 = L0.clone().sub(P0), base = Math.atan2(d0.x, d0.z), aim = base - dir * 1.9, dist = 11.5, face = V(sin(aim), 0, cos(aim)), at = P0.clone().add(face.clone().multiplyScalar(dist)); at.y = P0.y - 2.4;
+    if (gagT) gagT.end(); if (ev.kind === 'shout' || ev.kind === 'chant') return everyone(ev, text); if (ev.kind === 'face') return tooClose(ev); if (ev.kind === 'stare') return stare(ev, text); const a = actors.get(ev.p); if (!a) return; const dir = ev.look || 1, P0 = now.p.clone(), L0 = now.l.clone(), F0 = now.f, save = mode, d0 = L0.clone().sub(P0), base = Math.atan2(d0.x, d0.z), aim = base - dir * 1.9, dist = 11.5, face = V(sin(aim), 0, cos(aim)), at = P0.clone().add(face.clone().multiplyScalar(dist)); at.y = P0.y - 2.4;
     const g = new THREE.Group(); g.position.copy(at); g.rotation.y = aim + PI; const port = W < H * .95, sp = signMesh(text); sp.position.set(port ? 0 : -1.05, port ? 6.15 : 3.35, -1.3); const base1 = new THREE.Mesh(merge([part(cyl(3.7, 3.7, .5, 48), ['#ff9ed4', '#ffd3ea'], { p: [0, -.25, 0] }), part(cyl(3.55, 3.3, .9, 48), ['#c98a4a', '#e8b070'], { p: [0, -.95, 0] }), part(tor(3.62, .2, TAU, 8, 60), '#ffffff', { p: [0, -.08, 0], r: [PI / 2, 0, 0] }), ...(port ? [-2.1, 2.1] : [-2.9, .8]).map(x => part(cyl(.13, .13, port ? 5.4 : 2.6, 12), '#8a5426', { p: [x, port ? 2.4 : 1.0, -1.72] }))]), Look.mats.world); base1.receiveShadow = true; g.add(base1, sp); scene.add(g);
     const heads = list().filter(x => x !== a), old = { p: a.pos.clone(), yaw: a.yaw, s: a.s, g: a.ground, job: a.job }, back = a.root.visible; gagT = { t: 0, who: a }; for (const x of heads) { x.person.headYaw = clamp(-dir * 1.25, -1.25, 1.25); x.person.setMood('shock', 0); x.person.moodT = 5.8; x.person.mood = 'idle'; x.person.gaze = [-dir, 0]; } hook('gag', 1); const room = Object.assign({}, want); api.insets({});
     const oldFog = [scene.fog.near, scene.fog.far]; scene.fog.near = 60; scene.fog.far = 200; let there = false;
@@ -309,38 +309,56 @@ const Stage = (() => {
   const later = l => { const k = l.map(a => ({ a, p: a.pos.clone(), yaw: a.yaw, s: a.s, g: a.ground, vis: a.root.visible })); return () => { for (const o of k) { const a = o.a, P = a.person; if (actors.get(a.id) !== a) continue; a.put(o.p, o.yaw, o.s); a.ground = o.g; a.root.visible = o.vis; P.headYaw = 0; P.gaze = null; P.lips = null; P.fat = 0; P.shadow.visible = true; P.setMood('idle'); } seats(); }; };
   // How wide the mouth is while saying something: [seconds, how open].
   const along = (K, t) => { if (t < 0 || t >= K[K.length - 1][0]) return null; let i = 1; while (K[i][0] <= t) i++; const a = K[i - 1], b = K[i]; return lerp(a[1], b[1], (t - a[0]) / (b[0] - a[0])); };
-  const HATE = [[0, .1], [.05, 1.3], [.2, 1.15], [.29, .3], [.35, .5], [.44, 1.45], [.6, 1.2], [.66, .1], [.71, .3], [.84, .35], [.94, 1.6], [1.2, 1.4], [1.33, .45], [1.45, .2], [1.52, 0]];
+  const HATE = [[0, .1], [.06, 1.3], [.28, 1.15], [.42, .25], [.52, .5], [.62, 1.45], [.86, 1.2], [.98, .1], [1.1, .25], [1.24, .35], [1.38, 1.6], [1.82, 1.4], [2, .45], [2.14, .2], [2.26, 0]];
+  const FAT = [[0, .2], [.08, 1.1], [.3, .9], [.44, .2], [.54, .25], [.68, 1.2], [.92, .75], [1.06, .15], [1.18, .15], [1.34, 1.65], [1.86, 1.4], [2.02, .15], [2.2, 0]], QUIET = [[0, .1], [.08, .55], [.22, .2], [.34, .6], [.5, .25], [.66, .55], [.9, .2], [1.1, 0]];
+  const faceTo = (a, to) => { const dx = to.pos.x - a.pos.x, dz = to.pos.z - a.pos.z; a.person.headYaw = Math.abs(dx) < .4 ? 0 : clamp(Math.atan2(dx, Math.max(.8, dz + 1.4)), -1.25, 1.25); a.person.gaze = [Math.sign(Math.round(dx)), dz > 1 ? -1 : dz < -1 ? 1 : 0]; };
   /* The most common one. Out of nowhere: a hard cut, dead silence, everybody belly to belly in front of the whole map, staring at you. They all breathe in,
-     and then they all say it. If somebody really is called Shane, they turn and look at them. */
-  function everyone(ev) {
-    const l = list().filter(a => !a.gone); if (!l.length || !L) return; const n = l.length, port = W < H * .95, per = port ? (n < 5 ? 2 : 3) : n < 6 ? n : Math.ceil(n / 2), rows = Math.ceil(n / per), STEP = 1.2, GAP = 2.05, save = mode, back = later(l), fog = [scene.fog.near, scene.fog.far], old = Object.assign({}, want);
+     and then they all say it. If somebody really is called Shane, they turn and look at them. Then one of them says it again, quietly.
+     The other one (kind 'chant') is all of them at one person: the name, and YOU'RE SO FAT. */
+  function everyone(ev, name) {
+    const on = ev.kind === 'chant' ? actors.get(ev.p) : null, l = list().filter(a => !a.gone && a !== on); if (on) l.push(on); if (!l.length || !L) return; const n = l.length, port = W < H * .95, per = port ? (n < 5 ? 2 : 3) : n < 6 ? n : Math.ceil(n / 2), rows = Math.ceil(n / per), STEP = 1.2, GAP = 2.05, save = mode, back = later(l), fog = [scene.fog.near, scene.fog.far], old = Object.assign({}, want);
     const size = Array.from({ length: rows }, (_, r) => Math.floor(n / rows) + (r >= rows - n % rows ? 1 : 0)), at = V(0, L.isl[0].y + 5.6, L.isl[0].z0 + 19), g = new THREE.Group(), wide = Math.max(...size) * GAP + 1.3; g.position.copy(at); const slab = [];
     size.forEach((m, r) => { const y = r * STEP, z = -r * 1.75, hh = r ? STEP : .55; slab.push(part(rbox(wide, .3, 2.3, .14, 3), ['#ffd3ea', '#ff9ed4'], { p: [0, y - .15, z] }), part(rbox(wide - .18, hh, 2.1, .1, 2), ['#c98a4a', '#e8b070'], { p: [0, y - .15 - hh / 2, z] })); }); const cake = new THREE.Mesh(merge(slab), Look.mats.world); cake.receiveShadow = cake.castShadow = true; g.add(cake); scene.add(g);
+    if (on) l.splice(size[0] >> 1, 0, l.pop());
     let i = 0; size.forEach((m, r) => { for (let k = 0; k < m; k++, i++) { const a = l[i], P = a.person; a.put(V((k - (m - 1) / 2) * GAP, r * STEP, -r * 1.75).add(at), 0, 1); a.job = null; a.root.visible = true; P.turn = null; P.talk = 0; P.setMood('idle'); P.gaze = [0, 0]; P.headYaw = P.hyNow = 0; P.nextTug = 9; } });
-    const G = gagT = { t: 0, who: null }, sh = ev.sh && l.find(a => /^\s*shane\b/i.test(a.name)), GO = 1.25, END = sh ? 5.9 : 4.7; hook('gag', 1, 'shout'); scene.fog.near = 70; scene.fog.far = 230; api.insets({ t: H * (port ? .4 : .43), b: H * .015 }); const mid = V(0, (2.75 + (rows - 1) * STEP) / 2, 0).add(at), from = V(0, .16, 1);
+    const G = gagT = { t: 0, who: null }, sh = on || (ev.sh && l.find(a => /^\s*shane\b/i.test(a.name))), say = l.filter(a => a !== on), last = sh || actors.get(ev.who), GO = on ? 1.85 : 1.25, QUIETLY = GO + (sh && !on ? 3.4 : 3), END = last ? QUIETLY + 2 : 4.8; hook('gag', 1, ev.kind); scene.fog.near = 70; scene.fog.far = 230; api.insets({ t: H * (port ? .4 : .43), b: H * .015 }); const mid = V(0, (2.75 + (rows - 1) * STEP) / 2, 0).add(at), from = V(0, .16, 1);
     look(() => { const t = G.t, hi = 3 + (rows - 1) * STEP, d = fit(mid, port ? wide - 1.55 : wide - .2, hi, from, 36, 1.05 - .06 * clamp((t - GO) * 9)), up = Math.max(0, d * 2 * Math.tan(18 * PI / 180) - hi) * .42; view.l.y -= up; view.p.y -= up; view.k = 60; }, true);
     tick.add(dt => {
-      if (gagT !== G) return false; const t = G.t += dt; for (const a of l) if (!G.sad || a !== sh) a.person.blink = 1;
-      if (t > .62 && !G.a) { G.a = 1; for (const a of l) a.person.fat = 1.15; hook('gasp', l); }
-      if (t > GO - .13 && !G.b) { G.b = 1; hook('shout', l); }
-      if (t > GO && !G.c) { G.c = 1; for (const a of l) { const P = a.person; P.fat = 0; P.bump(2.4); P.setMood('angry', 1.5); P.lips = () => along(HATE, G.t - GO); } }
-      if (G.c && t < GO + 1.4) { shake = Math.max(shake, .13); if (t > (G.s || 0)) { G.s = t + .12; for (const a of l) if (Math.random() < .34) { const m = a.mouth(tmp3); FX.sweat(m.x, m.y, m.z + .15, 2, 1); } } }
-      if (sh && t > GO + 1.75 && !G.d) { G.d = 1; for (const a of l) if (a !== sh) { const dx = sh.pos.x - a.pos.x, dz = sh.pos.z - a.pos.z; a.person.headYaw = Math.abs(dx) < .4 ? 0 : clamp(Math.atan2(dx, Math.max(.8, dz + 1.4)), -1.25, 1.25); a.person.gaze = [Math.sign(Math.round(dx)), dz > 1 ? -1 : dz < -1 ? 1 : 0]; } }
-      if (G.d && t > GO + 2.5 && !G.sad) { G.sad = 1; sh.person.setMood('sad', 9); sh.person.gaze = null; hook('sfx', 'cry', sh); }
+      if (gagT !== G) return false; const t = G.t += dt; for (const a of l) if (!G.sad || a !== sh || on) a.person.blink = 1;
+      if (on && t > .75 && !G.n) { G.n = 1; for (const a of say) faceTo(a, on); on.person.bump(1.4); hook('name', say, { name }, GO - .75); }
+      if (t > GO - .63 && !G.a) { G.a = 1; for (const a of say) a.person.fat = 1.15; hook('gasp', say); }
+      if (t > GO - .13 && !G.b) { G.b = 1; hook('shout', say, on ? 'fat' : 'shane'); }
+      if (t > GO && !G.c) { G.c = 1; for (const a of say) { const P = a.person; P.fat = 0; P.bump(2.4); P.setMood('angry', 2.3); P.lips = () => along(on ? FAT : HATE, G.t - GO); } }
+      if (G.c && t < GO + 2) { shake = Math.max(shake, .13); if (t > (G.s || 0)) { G.s = t + .12; for (const a of say) if (Math.random() < .34) { const m = a.mouth(tmp3); FX.sweat(m.x, m.y, m.z + .15, 2, 1); } } }
+      if (last && t > GO + 2.45 && !G.d) { G.d = 1; for (const a of l) if (a !== last) faceTo(a, last); }
+      if (last && t > QUIETLY && !G.sad) { G.sad = 1; if (sh && !on) { sh.person.setMood('sad', 9); sh.person.gaze = null; } last.person.lips = () => along(QUIET, G.t - QUIETLY); hook('alone', last, on ? 'know' : 'alone'); }
       if (t > END) { G.end(); return false; }
     });
     G.end = () => { gagT = null; scene.remove(g); cake.geometry.dispose(); [scene.fog.near, scene.fog.far] = fog; back(); Object.assign(want, old); look(save, true); hook('gag', 0); };
   }
-  /* Far, far too close to one face. A beat. HOINOI. Another beat. Gone. */
+  /* Far, far too close to one face. A beat. A tiny little HOINOI. Another beat. An even tinier one. Gone. */
   function tooClose(ev) {
-    const a = actors.get(ev.p); if (!a || !L) return; const P = a.person, save = mode, back = later([a]), old = Object.assign({}, want), at = V(0, L.isl[0].y + 34, L.isl[0].z0 + 17), G = gagT = { t: 0, who: a, near: 1 }, GO = 1.6, q = Sound.said('hoinoi', a.char), n = q.noi, SAY = [[0, .1], [.07, .7], [.16, 1.45], [n * .55, 1.3], [n * .8, .35], [n, .06], [n + .06, .1], [n + .17, 1.5], [n + .5, 1.35], [n + .72, .35], [n + .95, .22], [n + 1.05, 0]];
+    const a = actors.get(ev.p); if (!a || !L) return; const P = a.person, save = mode, back = later([a]), old = Object.assign({}, want), at = V(0, L.isl[0].y + 34, L.isl[0].z0 + 17), G = gagT = { t: 0, who: a, near: 1 }, GO = 1.6, q = Sound.said('hoinoi', a.char), n = q.noi, SAY = [[0, .1], [.06, .4], [.14, .8], [n * .55, .7], [n * .8, .25], [n, .06], [n + .04, .1], [n + .12, .85], [n + .3, .7], [n + .42, .2], [n + .5, 0]], TWO = GO + n + 1.35, W2 = 1.22;
     a.put(at, 0, 1); a.root.visible = true; P.turn = null; P.talk = 0; P.setMood('idle'); P.gaze = [0, 0]; P.headYaw = P.hyNow = 0; P.nextTug = 9; P.shadow.visible = false; P.pant = Math.max(P.pant, .9); hook('gag', 1, 'face'); api.insets({});
     const c = at.clone(), rest = at.y + 2.4; c.z += .5; const port = W < H * .95, side = port ? 0 : .33, down = port ? .22 : .0;
     look(() => { const t = G.t, u = t < .38 ? 0 : ease.outCubic(clamp((t - .38) / .15)), creep = Math.max(0, t - .5) * .02, punch = t > GO && t < GO + n + .6 ? .05 * Math.abs(sin((t - GO) / n * PI)) : 0, f = lerp(40, port ? 74 : 62, u), wd = port ? 1.0 : 1.12, hf = Math.tan(f * PI / 360), near = port ? wd / 2 / (hf * W / H) : wd / 2 / hf, d = lerp(5.2, near - creep - punch, u); view.f = f; view.k = 60; c.y = lerp(rest, a.head(tmp3).y, .85) + .03; const w = d * hf * W / H * 2; view.p.set(c.x + side * u * w * .62, c.y + lerp(.1, -down * u, u), c.z + d); view.l.set(view.p.x, c.y - down * u, c.z); }, true);
     tick.add(dt => {
-      if (gagT !== G) return false; const t = G.t += dt; if (!(t > 3.75 && t < 3.95)) P.blink = Math.max(P.blink, 1); else P.blink = -.05;
-      if (t > .36 && !G.a) { G.a = 1; hook('sfx', 'whoosh', a); } if (t > GO - .13 && !G.b) { G.b = 1; hook('hoinoi', a, n); P.lips = () => along(SAY, G.t - GO); } if (t > GO && !G.c) { G.c = 1; P.bump(.9); } if (t > GO + n && !G.d) { G.d = 1; P.bump(1.2); shake = Math.max(shake, .04); }
-      if (t > 4.7) { G.end(); return false; }
+      if (gagT !== G) return false; const t = G.t += dt; if (!(t > 4.75 && t < 4.95)) P.blink = Math.max(P.blink, 1); else P.blink = -.05;
+      if (t > .36 && !G.a) { G.a = 1; hook('sfx', 'whoosh', a); } if (t > GO - .13 && !G.b) { G.b = 1; hook('hoinoi', a, n); P.lips = () => along(SAY, G.t - GO); } if (t > GO && !G.c) { G.c = 1; P.bump(.9); } if (t > GO + n && !G.d) { G.d = 1; P.bump(1.2); }
+      if (t > TWO - .13 && !G.e) { G.e = 1; hook('hoinoi', a, n / W2, 1); P.lips = () => { const m = along(SAY, (G.t - TWO) * W2); return m == null ? null : m * .6; }; }
+      if (t > 5.3) { G.end(); return false; }
+    });
+    G.end = () => { gagT = null; back(); Object.assign(want, old); look(save, true); hook('gag', 0); };
+  }
+  /* A very sad film about one person: close, closer, far too close, and a line of writing. They look down at their belly. They look back at you. */
+  function stare(ev, text) {
+    const a = actors.get(ev.p); if (!a || !L) return; const P = a.person, save = mode, old = Object.assign({}, want), others = list().filter(x => x !== a && !x.gone), back = later([a, ...others]), G = gagT = { t: 0, who: a, n: 0 }, mid = V(), from = V(.06, .17, 1), AT = [0, .5, 1];
+    P.turn = null; P.talk = 0; P.setMood('idle'); P.gaze = [0, 0]; P.headYaw = 0; P.nextTug = 9; P.pant = Math.max(P.pant, 1); a.to.yaw = a.yaw = 0; for (const x of others) faceTo(x, a); hook('gag', 1, 'stare'); api.insets({});
+    look(() => { const t = G.t, z = t < AT[1] ? 1.75 : t < AT[2] ? 1.2 : .84 - (t - AT[2]) * .03; mid.copy(a.pos); mid.y += (z < 1 ? 1.62 : 1.45) * a.s; fit(mid, 3.2 * z, 3.7 * z, from, 36, 1); view.k = 60; }, true);
+    tick.add(dt => {
+      if (gagT !== G) return false; const t = G.t += dt; if (G.n < 3 && t >= AT[G.n]) { G.n++; cutNext = true; shake = .1; hook('dun', G.n); } if (t < 4.3) P.blink = Math.max(P.blink, 1);
+      if (t > 1.35 && !G.a) { G.a = 1; hook('sub', text); } if (t > 3.1 && !G.b) { G.b = 1; P.gaze = [0, -1]; } if (t > 3.75 && !G.c) { G.c = 1; P.gaze = [0, 0]; P.bump(1.5); FX.fart(a.pos.x, a.pos.y + .5, a.pos.z - .6, 7); hook('sfx', 'toot', a); }
+      if (t > 5.2) { G.end(); return false; }
     });
     G.end = () => { gagT = null; back(); Object.assign(want, old); look(save, true); hook('gag', 0); };
   }

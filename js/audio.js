@@ -1,7 +1,7 @@
 /* Every noise in the game is made from scratch here: voices, wind, brass band. No sound files needed. */
 const Sound = (() => {
   const SR = 24000, TAU = Math.PI * 2, sin = Math.sin, exp = Math.exp, R = Math.random, clamp = U.clamp;
-  let ac = null, master, bus = {}, live = 0, on = { music: true, sfx: true, breath: true }, vol = { music: .4, sfx: .95 }, cache = new Map();
+  let ac = null, master, bus = {}, live = 0, on = { music: true, sfx: true, breath: true }, vol = { music: .4, sfx: .95, breath: .45 }, cache = new Map();
 
   // ---- tiny synth toolkit --------------------------------------------------------
   const arr = s => new Float32Array(Math.max(8, Math.ceil(s * SR)));
@@ -120,6 +120,7 @@ const Sound = (() => {
     rumble: [() => { const o = arr(1.9); let p = 0, q = 0; for (let i = 0; i < o.length; i++) { const t = i / SR; p += (74 + 26 * sin(TAU * 1.3 * t) + 12 * sin(TAU * 3.7 * t)) / SR; q += (128 + 50 * sin(TAU * .9 * t + 1)) / SR; o[i] = (sin(TAU * p) + .5 * sin(TAU * q) + .3 * sin(TAU * p * 2)) * (.45 + .55 * Math.max(0, sin(TAU * (7 + 3 * sin(t * 4)) * t))) * sin(Math.PI * t / 1.9); } for (let k = 0; k < 9; k++) { const f = 150 + R() * 190; mixIn(o, sweep(.07 + R() * .06, [[0, f], [.12, f * 2.2]], [[0, 0], [.02, 1], [.12, 0]]), .2 + R() * 1.4, .5); } return norm(o, .8, .05); }],
     ping: [() => { const o = arr(.62); mixIn(o, sweep(.5, [[0, 190], [.05, 620], [.5, 330]], [[0, 1], [.12, .6], [.5, 0]], [1, .5, .3, .15], [27, .11]), .02, .9); mixIn(o, noiseHit(.09, 2600, 1100, 1500, 42), 0, .9); return norm(o, .8); }],
     stretch: [() => { const o = arr(.7); let p = 0; for (let i = 0; i < o.length; i++) { const t = i / SR, f = 22 + 95 * t; p += f * (1 + .3 * (R() - .5)) / SR; if (p >= 1) p -= 1; o[i] = exp(-p * 9) * sin(TAU * p * (13 + 10 * t)) * sin(Math.PI * t / .7); } return norm(o, .5); }],
+    dun: [[38, 45, 50, 53], [38, 44, 50, 56], [37, 44, 49, 52, 61]].map((c, i) => () => { const o = arr(i > 1 ? 2.1 : .7); mixIn(o, DR.k(), 0, 1); for (const n of c) { mixIn(o, INS.tuba(N(n), i > 1 ? 1.7 : .42), 0, .5); if (n > 44) mixIn(o, INS.trumpet(N(n), i > 1 ? 1.6 : .36), .01, .3); } return norm(o, .9); }),
     boing: [() => sweep(.75, [[0, 140], [.06, 330], [.75, 190]], [[0, 1], [.2, .7], [.75, 0]], [1, .45, .22], [15, .3])],
     bounce: [() => sweep(.28, [[0, 170], [.05, 300], [.28, 210]], [[0, 1], [.28, 0]], [1, .4, .15], [22, .18])],
     thud: [() => noiseHit(.5, 210, 70, 190, 11, 1.5, 52), () => noiseHit(.45, 260, 80, 220, 13, 1.4, 60)],
@@ -200,19 +201,21 @@ const Sound = (() => {
   function breathe(char, out, k, pan, secs, lead) {
     if (!ok() || !on.sfx || !on.breath) return; const t = ac.currentTime; wind = wind.filter(x => x > t); if (wind.length > (lead ? 4 : 2)) return; const p = People.byId[char] || {}, v = p.voice || 1; out = out ? 1 : 0; if (fitting[char] > t) return;
     const long = secs > (out ? .86 : .7) ? 1 : 0, len = (long ? LONG : SHORT)[out]; let i = R() < .6 && p.wind ? p.wind[out] : Math.floor(R() * 5), g = gust(v, out, i, long); if (!cache.has(g[0]) && R() < .7) { const l = [0, 1, 2, 3, 4].map(j => gust(v, out, j, long)).filter(x => cache.has(x[0])); if (l.length > 1) g = l[Math.floor(R() * l.length)]; }
-    const rate = clamp(len / Math.max(.2, secs * 1.04), .82, 1.28), n = len / rate; wind.push(t + n * .85); fire(buffer(...g), bus.sfx, k * (out ? 1 : .82), 0, rate * (.97 + R() * .06), 0, pan || 0); if (k > .42) duck(clamp(1.1 - k * .66, .45, .9), n * .8);
+    const rate = clamp(len / Math.max(.2, secs * 1.04), .82, 1.28), n = len / rate; wind.push(t + n * .85); fire(buffer(...g), bus.breath, k * (out ? 1 : .82), 0, rate * (.97 + R() * .06), 0, pan || 0); if (k * vol.breath > .3) duck(clamp(1.1 - k * vol.breath * .66, .45, .9), n * .8);
   }
   // A funny turn: 'cough', 'last' (surely this is the last one) or 'pant'.
-  function fit(char, kind, k, pan) { const f = FITS[kind]; if (!f || !ok() || !on.sfx || !on.breath) return; const v = (People.byId[char] || {}).voice || 1; fitting[char] = ac.currentTime + f.secs; fire(buffer('f' + kind + ':' + v, () => f.make(v)), bus.sfx, k, 0, .97 + R() * .06, 0, pan || 0); if (k > .4) duck(.55, f.secs * .8); }
-  /* Real words, from js/clips.js, which is fetched when a game starts. SAYS: which of the shouters somebody is and how fast to play it, then the same for the
-     close-up, then when the second half (NOI) starts in that clip. Fast ones start a touch later, so that a crowd still says every word together. */
-  const SAYS = { king: [0, .92, 0, .86], santa: [0, .9, 0, .84], tiny: [0, .88, 0, .8], gordo: [2, .93, 0, .92], chonk: [1, .93, 1, .9], derek: [2, 1, 1, .95], baz: [3, .97, 0, 1], kev: [3, 1.04, 1, 1.05], terry: [1, 1.05, 1, 1.1], roxy: [4, 1.04, 2, 1.05], nana: [4, .95, 2, .94], pud: [5, 1.03, 3, 1.04], bruce: [5, 1.1, 3, 1.16] }, NOI = [.55, .64, .66, .58], clips = {}; let fetched = 0;
-  const said = (kind, char) => { const s = SAYS[char] || SAYS.baz; return kind === 'shane' ? { i: s[0], r: s[1] } : { i: s[2], r: s[3], noi: NOI[s[2]] / s[3] }; };
+  function fit(char, kind, k, pan) { const f = FITS[kind]; if (!f || !ok() || !on.sfx || !on.breath) return; const v = (People.byId[char] || {}).voice || 1; fitting[char] = ac.currentTime + f.secs; fire(buffer('f' + kind + ':' + v, () => f.make(v)), bus.breath, k, 0, .97 + R() * .06, 0, pan || 0); if (k > .4) duck(vol.breath > .9 ? .55 : .8, f.secs * .8); }
+  /* Real words, from js/clips.js, which is fetched as soon as there is any sound. 'shane' (I! HATE! SHANE!) and 'fat' (YOU'RE! SO! FAT!) are a whole crowd with one clear
+     voice in front, and the words land at CHANT seconds. The rest is one person: SAYS = which voice they have for a calm remark and how fast to play it, then the same
+     for the tiny voice of the close-up (the bigger they are, the tinier it is). NOI = when its second half starts. */
+  const CHANT = [0, .52, 1.14], SAYS = { king: [0, .92, 2, 1.12], santa: [0, .9, 1, 1.25], tiny: [0, .86, 2, 1.25], gordo: [0, 1, 0, 1.15], chonk: [1, .92, 3, 1.3], derek: [1, .97, 1, 1.12], baz: [1, 1, 0, 1.06], kev: [1, 1.06, 2, 1], terry: [1, 1.1, 3, 1.14], roxy: [2, 1, 1, 1], nana: [2, .93, 3, 1.02], pud: [3, 1.05, 0, 1], bruce: [3, 1.2, 2, 1.2] }, NOI = [.49, .49, .47, .53], clips = {}; let fetched = 0, turnOf = 0;
+  const said = (kind, char) => { const s = SAYS[char] || SAYS.baz; return kind === 'hoinoi' ? { i: s[2], r: s[3], noi: NOI[s[2]] / s[3] } : { i: s[0], r: s[1] }; };
   function clipsIn() {
     if (!ac || fetched) return; fetched = 1; const go = () => { for (const k in Clips) Clips[k].forEach((b, i) => { const s = atob(b), a = new Uint8Array(s.length); for (let j = 0; j < s.length; j++) a[j] = s.charCodeAt(j); try { const p = ac.decodeAudioData(a.buffer, x => { clips[k + i] = x; }, () => {}); if (p && p.catch) p.catch(() => {}); } catch (e) { /* the made-up voices will do */ } }); };
     if (window.Clips) return go(); const s = document.createElement('script'); s.src = 'js/clips.js' + Bank.V; s.onload = go; s.onerror = () => { fetched = 0; }; document.head.appendChild(s);
   }
-  function clip(kind, char, o = {}) { if (!ok() || !on.sfx) return false; const q = said(kind, char), b = clips[kind + q.i]; if (!b) return false; const v = o.v == null ? .8 : o.v, t = ac.currentTime + .13 + (kind === 'shane' ? .85 * (1 - 1 / q.r) : -.1); fire(b, bus.sfx, v, t, q.r, 0, o.pan || 0); if (o.echo) for (const [d, k] of [[.19, .24], [.4, .11]]) fire(b, bus.sfx, v * k, t + d, q.r, 0, -(o.pan || 0)); return true; }
+  function clip(kind, char, o = {}) { if (!ok() || !on.sfx) return false; const q = said(kind, char), b = clips[kind + q.i]; if (!b) return false; fire(b, bus.sfx, o.v == null ? .8 : o.v, ac.currentTime + .03, q.r * (o.r || 1), 0, o.pan || 0); return true; }
+  function crowd(kind, v) { if (!ok() || !on.sfx) return false; const b = clips[kind + turnOf++ % 2] || clips[kind + 0] || clips[kind + 1]; if (!b) return false; fire(b, bus.sfx, v, ac.currentTime + .13, 1, 0, 0); return true; }
   // The band plays quieter for a moment.
   function duck(to, secs) { const g = ac && bus.duck && bus.duck.gain, t = g && ac.currentTime; if (!g) return; g.cancelScheduledValues(t); g.setTargetAtTime(to, t, .05); g.setTargetAtTime(1, t + Math.max(.12, secs), .22); }
   // Get somebody's noises ready before they are needed, a bit at a time, so that nothing stutters.
@@ -220,10 +223,11 @@ const Sound = (() => {
 
   // ---- unlocking: browsers only allow sound after a tap ------------------------------------------------------
   function unlock() {
-    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { ac = new C({ latencyHint: 'interactive' }); } catch (e) { try { ac = new C(); } catch (e2) { return; } } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ } master = ac.createDynamicsCompressor(); master.threshold.value = -12; master.ratio.value = 6; master.attack.value = .004; master.release.value = .16; const g = ac.createGain(); g.gain.value = .92; master.connect(g); g.connect(ac.destination); bus.duck = ac.createGain(); bus.duck.connect(master); for (const k of ['music', 'sfx']) { bus[k] = ac.createGain(); bus[k].gain.value = on[k] ? vol[k] : 0; bus[k].connect(k === 'music' ? bus.duck : master); } setInterval(pump, 70); }
-    if (ac.state !== 'running') ac.resume().catch(() => {}); const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; try { ac = new C({ latencyHint: 'interactive' }); } catch (e) { try { ac = new C(); } catch (e2) { return; } } try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* not supported */ } master = ac.createDynamicsCompressor(); master.threshold.value = -12; master.ratio.value = 6; master.attack.value = .004; master.release.value = .16; const g = ac.createGain(); g.gain.value = .92; master.connect(g); g.connect(ac.destination); bus.duck = ac.createGain(); bus.duck.connect(master); for (const k of ['music', 'sfx', 'breath']) { bus[k] = ac.createGain(); bus[k].gain.value = on[k] ? vol[k] : 0; bus[k].connect(k === 'music' ? bus.duck : k === 'breath' ? bus.sfx : master); } setInterval(pump, 70); }
+    if (ac.state !== 'running') ac.resume().catch(() => {}); setTimeout(clipsIn, 600); const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 1, 22050); s.connect(ac.destination); s.start(0);
   }
-  function set(k, v) { on[k] = !!v; if (bus[k]) bus[k].gain.setTargetAtTime(v ? vol[k] : 0, ac.currentTime, .05); }
+  // Breathing has three settings: 0 off, 1 soft, 2 loud.
+  function set(k, v) { on[k] = !!v; if (k === 'breath' && v) vol.breath = +v > 1 ? 1 : .45; if (bus[k]) bus[k].gain.setTargetAtTime(v ? vol[k] : 0, ac.currentTime, .05); }
   document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); });
 
   // ---- the conductor ---------------------------------------------------------------------------------------------
@@ -280,5 +284,5 @@ const Sound = (() => {
   }
   const speed = k => { if (M.cur) M.cur.rate = M.cur.base * k; };
   const Tunes = {};
-  return { unlock, sfx, vox, talk, breathe, fit, warm, clip, clipsIn, said, FITS, play, stop: (s) => { fadeOut(M.cur, s); M.cur = null; M.want = null; }, speed, set, on, Tunes, get playing() { return M.cur && M.cur.name; }, get want() { return M.want; }, get ready() { return !!ac && ac.state === 'running'; }, _: { SFX, VOX, IN, OUT, LONG, SHORT, INS, DR, GAIN, compile, note, babble, SR, midi, mixIn, norm, arr } };
+  return { unlock, sfx, vox, talk, breathe, fit, warm, clip, crowd, clipsIn, said, CHANT, FITS, play, stop: (s) => { fadeOut(M.cur, s); M.cur = null; M.want = null; }, speed, set, on, get puff() { return !on.breath ? 0 : vol.breath > .9 ? 2 : 1; }, Tunes, get playing() { return M.cur && M.cur.name; }, get want() { return M.want; }, get ready() { return !!ac && ac.state === 'running'; }, _: { SFX, VOX, IN, OUT, LONG, SHORT, INS, DR, GAIN, compile, note, babble, SR, midi, mixIn, norm, arr } };
 })();

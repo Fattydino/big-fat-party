@@ -144,14 +144,19 @@ const Engine = (() => {
     save() { if (this.onSave) this.onSave(JSON.stringify({ S: Object.assign({}, this.S, { scene: null, now: Math.round(this.now) }), X: this.X, sid: this.sceneId + 50 })); }
     // How to win, what the spaces do, what you are holding, today's special, and who goes first.
     async intro() { const S = this.S, from = Math.round(this.now), n = [150, 300, 210, 30 + Rules.SPECIALS[S.special].text.length, 20 + S.players.length * 12]; for (let pg = 0; pg < n.length; pg++) { this.scene({ k: 'intro', pg, from }); await this.read(n[pg]); } }
+    /* The running jokes. Everybody shouting I HATE SHANE is the first one and the most common one. The rest are about somebody who is playing: the name and YOU'RE SO FAT,
+       a sign, a very sad film, or a tiny HOINOI. The same one never comes twice running (unless it is the shouting), and everybody gets their turn at being so fat. */
     async gag(force) {
-      const S = this.S, X = this.X, gap = this.now - this.lastGag; if (!force && (gap < 70000 || !this.rng.chance(gap > 210000 ? 1 : .32 + (X.gags ? 0 : .3)))) return;
-      // Everybody shouting is the first one and the most common one. The other two never come twice running.
-      const kind = typeof force === 'string' ? force : !X.gags ? 'shout' : U.weighted(['shout', 'face', 'sign'], k => k === 'shout' ? .56 : k === X.gag ? 0 : k === 'face' ? .27 : .22, this.rng); this.lastGag = this.now; X.gags++; X.gag = kind;
-      if (kind === 'shout') { const sh = S.players.some(p => /^\s*shane\b/i.test(p.name)) ? 1 : 0; this.scene({ k: 'gag', kind, sh }); return this.sleep(sh ? 5800 : 4600); }
-      if (kind === 'face') { X.faces = X.faces || {}; const p = U.weighted(S.players, q => (q.bot ? .7 : 1.5) / (1 + (X.faces[q.id] || 0) * 3), this.rng); X.faces[p.id] = (X.faces[p.id] || 0) + 1; this.scene({ k: 'gag', kind, p: p.id }); return this.sleep(4600); }
-      const p = U.weighted(S.players, q => (q.bot ? .6 : 1.6) / (1 + q.st.gag * 2), this.rng); X.signs = (X.signs || 0) + 1; p.st.gag++;
-      this.scene({ k: 'gag', p: p.id, line: X.signs < 2 ? 0 : this.rng.chance(.55) ? 0 : this.rng.int(1, 10), look: this.rng.pick([-1, 1]) }); await this.sleep(6500);
+      const S = this.S, X = this.X, R = this.rng, gap = this.now - this.lastGag; if (!force && (gap < 38000 || !R.chance(gap > 110000 ? 1 : X.gags ? .55 : .75))) return;
+      const W = { shout: .36, chant: .22, stare: .17, sign: .13, face: .16 }, kind = typeof force === 'string' ? force : !X.gags ? 'shout' : X.gags === 1 ? 'chant' : U.weighted(Object.keys(W), k => k === X.gag ? (k === 'shout' ? .12 : 0) : W[k], R); this.lastGag = this.now; X.gags++; X.gag = kind;
+      const one = (n, bot) => { n = X[n] = X[n] || {}; const p = U.weighted(S.players, q => (q.bot ? bot : 1.5) * (q.id === X.butt && S.players.length > 1 ? .12 : 1) / Math.pow(1 + (n[q.id] || 0), 2.4), R); n[p.id] = (n[p.id] || 0) + 1; return p; };
+      if (kind === 'shout') { const sh = S.players.find(p => /^\s*shane\b/i.test(p.name)), who = sh ? sh.id : X.gags === 1 || R.chance(.6) ? R.pick(S.players).id : null; this.scene({ k: 'gag', kind, sh: sh ? 1 : 0, who }); return this.sleep(sh ? 6550 : who ? 6150 : 4700); }
+      if (kind === 'face') { this.scene({ k: 'gag', kind, p: one('faces', .7).id }); return this.sleep(5200); }
+      const p = one('fat', .75), sc = { k: 'gag', p: p.id }; X.butt = p.id; p.st.gag++; if (kind === 'chant') { this.scene(Object.assign(sc, { kind })); return this.sleep(6750); }
+      // Mostly just "is so fat". Otherwise one we have not had yet.
+      const n = typeof Lines === 'undefined' ? 40 : Lines.gag.length; X.lines = X.lines && X.lines.length < n - 1 ? X.lines : []; let line = 0; X.said = (X.said || 0) + 1; if (X.said > 1 && !R.chance(.4)) { do line = R.int(1, n - 1); while (X.lines.includes(line)); X.lines.push(line); }
+      if (kind === 'stare') { this.scene(Object.assign(sc, { kind, line })); return this.sleep(5100); }
+      this.scene(Object.assign(sc, { line, look: R.pick([-1, 1]) })); await this.sleep(6500);
     }
 
     // ---- moving about ----------------------------------------------------------
