@@ -75,3 +75,4 @@
 @media (max-height: 600px) and (orientation: portrait) { .mg-quiz { padding: 7px; border-radius: 20px; } .mg-quiz p { min-height: 44px; font-size: 18px; margin-bottom: 7px; } .mg-quiz p.z2 { font-size: 17px; } .mg-quiz p.z3 { font-size: 15.5px; } .mg-quiz p.z4 { font-size: 14px; } .mg-quiz button { min-height: 46px; font-size: 17px; border-radius: 14px; } }
 @media (min-width: 700px) and (min-height: 700px) { .mg-quiz { padding: 16px; } .mg-quiz p { min-height: 80px; font-size: 30px; } .mg-quiz p.z2 { font-size: 27px; } .mg-quiz p.z3 { font-size: 23px; } .mg-quiz p.z4 { font-size: 20px; } .mg-quiz button { min-height: 72px; font-size: 26px; } .mg-quiz button.z2 { font-size: 22px; } .mg-quiz button.z3, .mg-quiz button.z4 { font-size: 18px; } }
 @media (prefers-reduced-motion: reduce) { .mg-bump b, .mg-time.mg-hurry b { animation: none; } }
+@media (max-width: 350px) { .mg-quiz div { gap: 10px 6px; } .mg-quiz button { padding-left: 3px; padding-right: 3px; } }

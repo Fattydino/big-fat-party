@@ -21,18 +21,20 @@
 <meta name="apple-mobile-web-app-title" content="Big Fat Party">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<script src="js/start.js?v=9441c7e4"></script>
-<link rel="stylesheet" href="css/style.css?v=9441c7e4">
-<link rel="stylesheet" href="css/mini.css?v=9441c7e4">
+<script src="js/start.js?v=42975c5f"></script>
+<link rel="stylesheet" href="css/style.css?v=42975c5f">
+<link rel="stylesheet" href="css/mini.css?v=42975c5f">
 </head>
 <body>
 <div id="app">
   <canvas id="c"></canvas>
   <div id="tags"></div>
+  <div id="foe"></div>
   <div id="ban"></div>
   <div id="hud" class="off-top"><div id="track" data-do="scores" role="button" tabindex="0" aria-label="Who is winning?"></div><button class="round help" data-do="how" aria-label="How to play">?</button><button class="round menu-ico" data-do="menu" aria-label="Menu"></button></div>
   <div id="emo" class="hide"></div>
   <div id="dock"></div>
+  <div id="veil"></div>
   <div id="mini"></div>
   <div id="pausebtn" class="hide"><button class="round menu-ico" data-do="menu" aria-label="Menu"></button><button class="b sm quit" data-do="stoptry">Stop</button></div>
   <div id="screen"></div>
@@ -41,38 +43,40 @@
   <div id="toast" role="status"></div>
   <div id="load"><h1 class="logo"><div class="r1"><span>BIG</span></div><div class="r2"><span>FAT</span></div><div class="r3"><span>PARTY</span></div></h1><div class="belly"><i></i></div><p>Warming up</p></div>
 </div>
-<script src="vendor/three.min.js?v=9441c7e4"></script>
-<script src="js/old.js?v=9441c7e4"></script>
-<script src="vendor/peerjs.min.js?v=9441c7e4"></script>
-<script src="vendor/qrcode.js?v=9441c7e4"></script>
-<script src="js/util.js?v=9441c7e4"></script>
-<script src="js/rules.js?v=9441c7e4"></script>
-<script src="js/gfx/geo.js?v=9441c7e4"></script>
-<script src="js/gfx/look.js?v=9441c7e4"></script>
-<script src="js/gfx/food.js?v=9441c7e4"></script>
-<script src="js/gfx/people.js?v=9441c7e4"></script>
-<script src="js/gfx/sprites.js?v=9441c7e4"></script>
-<script src="js/gfx/world.js?v=9441c7e4"></script>
-<script src="js/gfx/dice.js?v=9441c7e4"></script>
-<script src="js/gfx/stage.js?v=9441c7e4"></script>
-<script src="js/gfx/sets.js?v=9441c7e4"></script>
-<script src="js/games/list.js?v=9441c7e4"></script>
-<script src="js/games/run.js?v=9441c7e4"></script>
-<script src="js/games/flat.js?v=9441c7e4"></script>
-<script src="js/games/flat2.js?v=9441c7e4"></script>
-<script src="js/games/arena.js?v=9441c7e4"></script>
-<script src="js/games/brain.js?v=9441c7e4"></script>
-<script src="js/audio.js?v=9441c7e4"></script>
-<script src="js/tunes.js?v=9441c7e4"></script>
-<script src="js/lines.js?v=9441c7e4"></script>
-<script src="js/bank.js?v=9441c7e4"></script>
-<script src="js/brain.js?v=9441c7e4"></script>
-<script src="js/engine.js?v=9441c7e4"></script>
-<script src="js/net.js?v=9441c7e4"></script>
-<script src="js/room.js?v=9441c7e4"></script>
-<script src="js/ui.js?v=9441c7e4"></script>
-<script src="js/guide.js?v=9441c7e4"></script>
-<script src="js/play.js?v=9441c7e4"></script>
-<script src="js/main.js?v=9441c7e4"></script>
+<script src="vendor/three.min.js?v=42975c5f"></script>
+<script src="js/old.js?v=42975c5f"></script>
+<script src="vendor/peerjs.min.js?v=42975c5f"></script>
+<script src="vendor/qrcode.js?v=42975c5f"></script>
+<script src="js/util.js?v=42975c5f"></script>
+<script src="js/rules.js?v=42975c5f"></script>
+<script src="js/gfx/geo.js?v=42975c5f"></script>
+<script src="js/gfx/look.js?v=42975c5f"></script>
+<script src="js/gfx/food.js?v=42975c5f"></script>
+<script src="js/gfx/people.js?v=42975c5f"></script>
+<script src="js/gfx/sprites.js?v=42975c5f"></script>
+<script src="js/gfx/world.js?v=42975c5f"></script>
+<script src="js/gfx/dice.js?v=42975c5f"></script>
+<script src="js/gfx/stage.js?v=42975c5f"></script>
+<script src="js/gfx/sets.js?v=42975c5f"></script>
+<script src="js/gfx/anna.js?v=42975c5f"></script>
+<script src="js/gfx/lair.js?v=42975c5f"></script>
+<script src="js/games/list.js?v=42975c5f"></script>
+<script src="js/games/run.js?v=42975c5f"></script>
+<script src="js/games/flat.js?v=42975c5f"></script>
+<script src="js/games/flat2.js?v=42975c5f"></script>
+<script src="js/games/arena.js?v=42975c5f"></script>
+<script src="js/games/brain.js?v=42975c5f"></script>
+<script src="js/audio.js?v=42975c5f"></script>
+<script src="js/tunes.js?v=42975c5f"></script>
+<script src="js/lines.js?v=42975c5f"></script>
+<script src="js/bank.js?v=42975c5f"></script>
+<script src="js/brain.js?v=42975c5f"></script>
+<script src="js/engine.js?v=42975c5f"></script>
+<script src="js/net.js?v=42975c5f"></script>
+<script src="js/room.js?v=42975c5f"></script>
+<script src="js/ui.js?v=42975c5f"></script>
+<script src="js/guide.js?v=42975c5f"></script>
+<script src="js/play.js?v=42975c5f"></script>
+<script src="js/main.js?v=42975c5f"></script>
 </body>
 </html>

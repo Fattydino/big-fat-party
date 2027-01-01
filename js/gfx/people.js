@@ -185,19 +185,12 @@ const People = (() => {
         smear(.29, -.06, .09, .055, '#5a2a14', 3, .7), smear(-.29, -.07, .08, .05, '#5a2a14', 5, .4), ...[[-.14, -.3, .53, '#5a2a14', 3], [.16, -.33, .53, '#8a4a22', 5], [.02, -.46, .54, '#5a2a14', 8]].map(([x, y, z, c, k]) => dollop((dx, dy, dz) => [x + dx, y + dy, z + dz + .03 - (dx * dx + dy * dy) * 2.2], .08, .06, c, k, .9)), sub(Food.low('candycane'), { p: [.36, -.42, .42], s: .3, r: [-.2, 0, -.5] }), ...[[-.3, -.24, .43], [-.24, -.4, .48], [.08, -.27, .56], [.3, -.2, .43], [-.06, -.4, .56], [.24, -.45, .5]].map(([x, y, z], i) => part(new THREE.IcosahedronGeometry(.028, 0), i % 2 ? '#c98a3a' : '#8a5426', { p: [x, y, z + .02], r: [i, i * 2, 0] }))] }
   ];
 
-  const TINY = { id: 'tiny', name: 'Tiny', color: '#23212e', skin: '#d99a72', move: 'waddle', wind: [4, 1], voice: .4, blurb: 'Your name is not on the list',
-    hem: 1.45, sleeve: '#23212e', sleeveLong: 1, shoes: '#15131c', pants: '#23212e', belt: '#4a4a5e', bum: 0,
-    cloth: (g, w, h) => { fill(g, w, h, '#23212e'); g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(w / 2 - 74, 0); g.lineTo(w / 2 + 74, 0); g.lineTo(w / 2 + 14, h); g.lineTo(w / 2 - 14, h); g.fill(); g.fillStyle = '#e3202f'; g.beginPath(); g.moveTo(w / 2 - 18, h * .3); g.lineTo(w / 2 + 18, h * .3); g.lineTo(w / 2 + 24, h * .82); g.lineTo(w / 2, h * .95); g.lineTo(w / 2 - 24, h * .82); g.fill(); text(g, 'SECURITY', 120, h * .6, 34, '#ffd21f'); text(g, 'SECURITY', w - 120, h * .6, 34, '#ffd21f'); },
-    nose: 1.4, brow: ['#2a1812', .068, -.2], jaw: 1,
-    head: () => [...[-1, 1].flatMap(s => [part(rbox(.25, .1, .05, .04, 3), '#15131c', { p: [s * .15, -.035, .49], r: [.1, s * .2, 0] }), part(tube([[s * .28, -.02, .45], [s * .42, .02, .15], [s * .45, .04, 0]], .016, 8, 5), '#15131c')]), part(rbox(.1, .03, .04, .01, 1), '#15131c', { p: [0, -.02, .52] }), part(tube([[.43, -.02, .04], [.5, -.1, .02], [.45, -.17, .05], [.51, -.24, .02], [.42, -.34, .06]], .013, 24, 5), '#e6ecf7'),
-      smear(0, -.24, .18, .08, '#ff8fcf', 5, .5), smear(.3, -.15, .07, .05, '#ff8fcf', 8), ...sprinkles(16, 0, -.23, .28, .13, 7), ...crumbs(8, 0, -.26, .28, .13, ['#e0a050', '#c98a3a'], 4)] };
-
-  const byId = {}; LIST.forEach(c => byId[c.id] = c); byId.tiny = TINY;
+  const byId = {}; LIST.forEach(c => byId[c.id] = c);
   // What each of them knows a bit too much about (computer players only).
   const FAV = { baz: ['foot', 'food', 'car'], nana: ['tv', 'word', 'xmas'], chonk: ['marvel', 'hero', 'film'], derek: ['song', 'celeb', 'film'], kev: ['sport', 'body', 'game'], pud: ['disney', 'art', 'myth'], gordo: ['food', 'lang', 'gross'], king: ['hist', 'geo', 'brand'], roxy: ['song', 'web', 'emoji'], terry: ['geo', 'lang', 'car'], bruce: ['toy', 'animal', 'dino'], santa: ['xmas', 'toy', 'gk'] }; LIST.forEach(c => { c.fav = FAV[c.id] || []; });
 
   // Assemble -------------------------------------------------------------
-  const cache = {}, EYE = .09;
+  const cache = {}, EYE = .09, GOO = '#ffc90f';
   function kit(id) {
     if (cache[id]) return cache[id];
     Geo.setDetail(.78); try { return build(id); } finally { Geo.setDetail(1); }
@@ -308,6 +301,16 @@ const People = (() => {
     return cache[id] = K;
   }
 
+  /* Mustard: a big swirl on top of whatever is on their head already, and some of it runs down the front. Made once for every head, by feeling how high and how wide it is. */
+  function swirl(K) {
+    if (K.goo) return K.goo; const Q = K.head.attributes.position, n = Q.count, top = (x, z) => { let y = .3; for (let i = 0; i < n; i++) if (Math.abs(Q.getX(i) - x) < .1 && Math.abs(Q.getZ(i) - z) < .1) y = Math.max(y, Q.getY(i)); return y; }, out = (a, y) => { let r = 0; for (let i = 0; i < n; i++) { const X = Q.getX(i), Z = Q.getZ(i); if (Z > 0 && Math.abs(Q.getY(i) - y) < .06 && Math.abs(Math.atan2(X, Z) - a) < .28) r = Math.max(r, Math.hypot(X, Z)); } return r; };
+    const P = [], N = 54, base = []; for (let i = 0; i <= N; i++) { const u = i / N, a = u * TAU * 2.8 + .5, r = .34 * Math.pow(1 - u, .8); base.push([sin(a) * r, top(sin(a) * r, cos(a) * r) + .06, cos(a) * r]); }
+    const low = Math.max(...base.slice(0, 20).map(p => p[1])) - .05; base.forEach((p, i) => { const u = i / N, y = Math.max(u < .36 ? p[1] : p[1] - .03, low + .43 * u); P.push([p[0], i ? lerp(P[i - 1][1], y, .5) : y, p[2]]); }); P.push([0, P[N][1] + .1, 0]);
+    const l = [part(tube(P, .1, 130, 8), GOO), part(sph(.1, 10, 8), GOO, { p: P[0] }), part(cone(.094, .18, 10), GOO, { p: [0, P[N][1] + .13, .01], r: [.25, 0, .2] })];
+    for (const [a, len] of [[-1.0, .44], [.06, .2], [.86, .34]]) { const q = []; let r = .31, y = top(sin(a) * r, cos(a) * r) + .05; for (let j = 0; j < 7; j++) { q.push([sin(a) * r, y, cos(a) * r]); y -= len / 6; r = Math.max(r, out(a, y) + .025); } l.push(part(tube(q, .04, 14, 7), GOO), part(sph(.062, 10, 8), GOO, { p: q[6], s: [1, 1.25, .8] })); }
+    K.gooAt = [P[0][1], P[N][1] + .1]; return K.goo = merge(l);
+  }
+
   const shadowTex = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 4, 32, 32, 32); q.addColorStop(0, 'rgba(30,8,30,.62)'); q.addColorStop(.6, 'rgba(30,8,30,.3)'); q.addColorStop(1, 'rgba(30,8,30,0)'); g.fillStyle = q; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); };
   let blobMat, blobGeo;
   const DOWN = new THREE.Vector3(0, -1, 0), vA = new THREE.Vector3(), qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), eA = new THREE.Euler();
@@ -348,6 +351,10 @@ const People = (() => {
     setMood(m, secs = 0) { if (this.mood !== m) { this.mood = m; this.moodAge = 0; } this.moodT = secs; }
     say(secs = 2) { this.talk = secs; }
     bump(v = 1) { this.jv += v * 7; }
+    // Mustard on the head. u = how much of it has come out of the bottle so far: 0 is clean, 1 is all of it. ready = only get it ready.
+    mustard(u, ready) { if (!this.goo) { if (!u && !ready) return; this.goo = new THREE.Mesh(swirl(this.K), Look.mats.food); this.goo.castShadow = true; this.head.add(this.goo); } const g = this.goo.geometry; this.goo.visible = u > 0; g.setDrawRange(0, u < 1 ? Math.floor(g.index.count / 3 * u) * 3 : Infinity); }
+    // Where the next bit of it lands, in the world.
+    mustardTop(u, o) { swirl(this.K); const [a, b] = this.K.gooAt; return this.head.localToWorld(o.set(0, lerp(a, b, Math.min(1, u * 1.5)), 0)); }
     // Back to just standing there. flat = being sat on, press = belly squashed against something in front, sit = legs out.
     stand() { const q = this.pose; q.rollX = q.tuck = q.hop = q.lean = q.squash = q.twist = q.step = q.flat = q.press = q.sit = q.flap = 0; }
     tugShirt() { if (this.tug < 0) this.tug = 0; }

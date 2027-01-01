@@ -42,12 +42,12 @@ const Guide = (() => {
     ['cloche', 'Everybody answers', 'When a question comes up you all answer it, even when it is not your turn. Right answers move you forward.'],
     ['gamepad', 'After every round', 'When everybody has had a turn you all play something together: a mini-game, a Quiz Feast, or Closest Wins, where the nearest guess gets the spaces.'],
     ['snackbox', 'Powers', 'You start with one. Land on a Snack Box to get more. You can hold three.'],
-    ['pie', 'Get past Tiny', 'Tiny the bouncer guards the feast. Get two of his three questions right and you are in. If not, you fly back 5 spaces.'],
+    ['anna', 'Beat 2018 Anna', 'At the very end 2018 Anna grabs you and drags you off to her evil lair. She asks five questions. All five right and the feast is yours. One wrong and she squirts mustard on your head and throws you back 5 spaces.'],
     ['pancakes', 'Is somebody on your space?', 'Then you sit on them. It does nothing. It is just funny.'],
     ['toilet', 'Take your time', 'Nothing moves on until everybody has tapped Next. Need a break? Menu, then Toilet break.']];
   const CREDITS = '<p class="dim small" style="margin-top:14px">Some questions come from <a href="https://opentdb.com" target="_blank" rel="noopener">Open Trivia DB</a> (CC BY-SA 4.0) and <a href="https://the-trivia-api.com" target="_blank" rel="noopener">The Trivia API</a> (CC BY-NC 4.0). Flags by <a href="https://github.com/twitter/twemoji" target="_blank" rel="noopener">Twemoji</a> (CC BY 4.0). <a href="CREDITS.txt" target="_blank" rel="noopener">All the credits</a></p>';
   const TABS = {
-    basics: ['Basics', () => `<div class="how">${BASICS.map(([i, t, x]) => `<div><img alt="" src="${pic(i)}"><p><b>${t}</b>${x}</p></div>`).join('')}</div>${CREDITS}`],
+    basics: ['Basics', () => `<div class="how">${BASICS.map(([i, t, x]) => `<div><img alt="" src="${i === 'anna' ? 'anna.png' + Bank.V : pic(i)}"><p><b>${t}</b>${x}</p></div>`).join('')}</div>${CREDITS}`],
     spaces: ['Spaces', () => `<p class="lead">Every space on the path does something.</p><div class="how sps">${ORDER.map(t => `<div>${spot(t)}<p><b>${esc(spaceName(t))}</b>${about(t)}</p></div>`).join('')}</div>`],
     powers: ['Powers', () => { const me = UI.view === 'play' && Play.S && Play.S.players.find(p => p.id === UI.room.me), mine = me ? me.cards : []; const group = (h, l) => l.length ? `<h3 class="grp">${h}</h3><div class="pows">${l.map(c => power(c)).join('')}</div>` : '', of = k => Object.keys(C).filter(c => kind(c) === k);
       return `<p class="lead">Get powers from Snack Boxes and hold up to three. Play one on your turn, <b>before</b> you roll.</p>${group('Yours right now', mine)}${group('Boosts help you', of('nice'))}${group('Attacks hurt somebody else', of('nasty'))}${group('Quiz powers', of('brainy'))}${group('Protection', of('safe'))}`; }],

@@ -22,7 +22,8 @@ PICTURES
     https://www.naturalearthdata.com
 
 VOICES
-  I HATE SHANE, HOINOI and the other few real words in js/clips.js were spoken by
+  I HATE SHANE, HOINOI and the other few real words in js/clips.js, and everything
+  2018 Anna screams in js/anna-voice.js, were spoken by
   the Kokoro voice model by hexgrad, Apache License 2.0,
     https://www.apache.org/licenses/LICENSE-2.0
   and mixed for the game. Nobody real was recorded, and nobody called Shane was hurt.

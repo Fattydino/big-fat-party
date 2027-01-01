@@ -252,7 +252,7 @@
         S, B, pick, start() { ask(); }, down(x, y, id, e) { const b = e.target.closest && e.target.closest('.mg-quiz button'); if (b) pick(+b.dataset.i); }, key(k) { if (k >= '1' && k <= '4') pick(+k - 1); },
         tick(dt, t) { B.t = t; if (B.st === 'said' && t - B.at > (B.ok ? .8 : 2.2)) ask(); }, idle(dt, t) { B.t = t; },
         // the camera keeps out from behind the questions
-        anim(dt) { if ((B.ins = (B.ins || 0) - dt) > 0) return; B.ins = .2; const r = m.live && !m.over ? el.getBoundingClientRect() : null, side = r && r.left > innerWidth * .3, top = innerHeight < 480 ? 40 : 54; Stage.insets(!r || !r.height ? { t: top } : side ? { t: top, r: innerWidth - r.left } : { t: top, b: innerHeight - r.top }); },
+        anim(dt) { if ((B.ins = (B.ins || 0) - dt) > 0) return; B.ins = .2; if (m.live && B.w !== innerWidth) { B.w = innerWidth; UI.fitWords(box, 'button'); } const r = m.live && !m.over ? el.getBoundingClientRect() : null, side = r && r.left > innerWidth * .3, top = innerHeight < 480 ? 40 : 54; Stage.insets(!r || !r.height ? { t: top } : side ? { t: top, r: innerWidth - r.left } : { t: top, b: innerHeight - r.top }); },
         rivals(v) { for (const q of m.rivals) S.v[q.id] = v[q.id] || 0; void old; }, end() { el.remove(); B.ins = 0; }, result(sc) { S.result(sc.rank.filter(id => sc.place[id] === 1)); return 1800; }
       };
     }

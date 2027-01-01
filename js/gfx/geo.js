@@ -140,5 +140,39 @@ const Geo = (() => {
   // Cheap smooth noise for lumpy food.
   const lump = (x, y, z, f = 3) => Math.sin(x * f + 1.3) * Math.sin(y * f * 1.1 + 2.1) * Math.sin(z * f * .9 + .7) + .5 * Math.sin(x * f * 2.1 + z * f * 1.7) * Math.sin(y * f * 1.9);
 
-  return { setDetail, few, V, C, part, merge, sub, sph, cyl, cone, tor, cap, lathe, tube, curve, rbox, bend, smoothNormals, extrude, poly, lump };
+  /* Clay. f(x, y, z) says how far a point is from the skin (less than nothing = inside), and this stretches one smooth skin over it, made of little squares about h wide.
+     The shading comes straight from f, so it looks smooth even when the squares are big. Only bothers with the squares near the skin. */
+  function clay(f, lo, hi, h) {
+    const nx = Math.ceil((hi[0] - lo[0]) / h) + 1, ny = Math.ceil((hi[1] - lo[1]) / h) + 1, nz = Math.ceil((hi[2] - lo[2]) / h) + 1, D = new Float32Array(nx * ny * nz), B = 4, X = i => lo[0] + i * h, Y = j => lo[1] + j * h, Z = k => lo[2] + k * h;
+    for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
+      const m = f(X(i + 1.5), Y(j + 1.5), Z(k + 1.5)), far = Math.abs(m) > h * 5.4, k1 = Math.min(nz, k + B), j1 = Math.min(ny, j + B), i1 = Math.min(nx, i + B);
+      for (let c = k; c < k1; c++) for (let b = j; b < j1; b++) for (let a = i; a < i1; a++) D[(c * ny + b) * nx + a] = far ? m : f(X(a), Y(b), Z(c));
+    }
+    const sx = 1, sy = nx, sz = nx * ny, id = new Int32Array(nx * ny * nz).fill(-1), P = [], I = [], E = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7], O = [0, sx, sy, sx + sy, sz, sx + sz, sy + sz, sx + sy + sz];
+    // One point in every cell that the skin goes through, in the middle of where it crosses the edges.
+    for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const o = (k * ny + j) * nx + i; let s = 0; for (let c = 0; c < 8; c++) if (D[o + O[c]] < 0) s |= 1 << c; if (!s || s === 255) continue; let x = 0, y = 0, z = 0, n = 0;
+      for (let e = 0; e < 24; e += 2) { const a = E[e], b = E[e + 1]; if ((s >> a & 1) === (s >> b & 1)) continue; const u = D[o + O[a]], t = u / (u - D[o + O[b]]); x += (a & 1) + ((b & 1) - (a & 1)) * t; y += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; z += (a >> 2) + ((b >> 2) - (a >> 2)) * t; n++; }
+      id[o] = P.length / 3; P.push(X(i + x / n), Y(j + y / n), Z(k + z / n));
+    }
+    const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) I.push(a, c, b, a, d, c); else I.push(a, b, c, a, c, d); };
+    for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const o = (k * ny + j) * nx + i, v = D[o] < 0;
+      if (v !== D[o + sx] < 0) quad(id[o - sy - sz], id[o - sz], id[o], id[o - sy], !v); if (v !== D[o + sy] < 0) quad(id[o - sx - sz], id[o - sx], id[o], id[o - sz], !v); if (v !== D[o + sz] < 0) quad(id[o - sx - sy], id[o - sy], id[o], id[o - sx], !v); }
+    const N = new Float32Array(P.length), e = h * .3; for (let i = 0; i < P.length; i += 3) {
+      for (let go = 0; go < 2; go++) { const x = P[i], y = P[i + 1], z = P[i + 2], a = f(x + e, y - e, z - e), b = f(x - e, y - e, z + e), c = f(x - e, y + e, z - e), d = f(x + e, y + e, z + e), gx = a - b - c + d, gy = -a - b + c + d, gz = -a + b - c + d, q = Math.hypot(gx, gy, gz) || 1; N[i] = gx / q; N[i + 1] = gy / q; N[i + 2] = gz / q; if (!go) { const w = Math.max(-h * .5, Math.min(h * .5, (a + b + c + d) / 4 / (q / (4 * e)))); P[i] -= N[i] * w; P[i + 1] -= N[i + 1] * w; P[i + 2] -= N[i + 2] * w; } }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setIndex(I); return g;
+  }
+  // Lumps of clay: an egg (turned by r), a sausage that gets thinner, a brick with round corners, and sticking two together smoothly (k = how much they melt into each other).
+  const egg = (cx, cy, cz, rx, ry, rz, r) => {
+    const m = r ? new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2])).transpose().elements : null, ax = 1 / rx, ay = 1 / ry, az = 1 / rz;
+    return (x, y, z) => { x -= cx; y -= cy; z -= cz; if (m) { const a = m[0] * x + m[4] * y + m[8] * z, b = m[1] * x + m[5] * y + m[9] * z; z = m[2] * x + m[6] * y + m[10] * z; x = a; y = b; } x *= ax; y *= ay; z *= az; const k = Math.sqrt(x * x + y * y + z * z); x *= ax; y *= ay; z *= az; const q = Math.sqrt(x * x + y * y + z * z); return q > 1e-6 ? k * (k - 1) / q : -Math.min(rx, ry, rz); };
+  };
+  const sausage = (a, b, ra, rb = ra) => { const [ax, ay, az] = a, dx = b[0] - ax, dy = b[1] - ay, dz = b[2] - az, l = 1 / (dx * dx + dy * dy + dz * dz); return (x, y, z) => { x -= ax; y -= ay; z -= az; let t = (x * dx + y * dy + z * dz) * l; t = t < 0 ? 0 : t > 1 ? 1 : t; x -= dx * t; y -= dy * t; z -= dz * t; return Math.sqrt(x * x + y * y + z * z) - ra - (rb - ra) * t; }; };
+  const brick = (cx, cy, cz, hx, hy, hz, r) => (x, y, z) => { x = Math.abs(x - cx) - hx + r; y = Math.abs(y - cy) - hy + r; z = Math.abs(z - cz) - hz + r; const a = x > 0 ? x : 0, b = y > 0 ? y : 0, c = z > 0 ? z : 0; return Math.sqrt(a * a + b * b + c * c) + Math.min(Math.max(x, y, z), 0) - r; };
+  const stick = (a, b, k) => { const h = k - Math.abs(a - b); return h > 0 ? Math.min(a, b) - h * h / (4 * k) : Math.min(a, b); };
+  // A list of [lump, how much it melts into the ones before it]. A minus sign in front digs a hole instead.
+  const model = l => { const n = l.length; return (x, y, z) => { let d = l[0][0](x, y, z); for (let i = 1; i < n; i++) { const k = l[i][1], q = l[i][0](x, y, z); d = k < 0 ? -stick(-d, q, -k) : stick(d, q, k); } return d; }; };
+
+  return { clay, egg, sausage, brick, stick, model, setDetail, few, V, C, part, merge, sub, sph, cyl, cone, tor, cap, lathe, tube, curve, rbox, bend, smoothNormals, extrude, poly, lump };
 })();

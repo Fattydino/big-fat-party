@@ -6,22 +6,25 @@ const Play = (() => {
 
   // ---- who is who ------------------------------------------------------------------------------
   const P = id => S.players.find(p => p.id === id), mine = id => !!id && id === room.me, clk = () => room.clock(), color = p => !p ? '#3a1030' : S.teams ? (Room.TEAM[p.team] || Room.TEAM[0]).color : Room.COL[Math.max(0, S.players.indexOf(p)) % Room.COL.length];
-  const nm = id => { const p = P(id); return p ? esc(p.name) : id === 'tiny' ? 'Tiny' : '?'; }, You = id => mine(id) ? 'You' : nm(id), poss = id => mine(id) ? 'Your' : esc(UI.possess(P(id).name)), verb = (id, a, b) => You(id) + ' ' + (mine(id) ? a : b);
+  const nm = id => { const p = P(id); return p ? esc(p.name) : '?'; }, You = id => mine(id) ? 'You' : nm(id), poss = id => mine(id) ? 'Your' : esc(UI.possess(P(id).name)), verb = (id, a, b) => You(id) + ' ' + (mine(id) ? a : b);
   const mug = (p, pose) => `<img alt="" src="${face(p.char, pose)}" style="--c:${color(p)}">`, topicOf = t => Bank.byId[t] || { name: 'Mystery', pic: '❓', color: '#8b4dff', subs: [] }, subOf = (t, s) => { const x = s && topicOf(t).subs.find(q => q.id === s); return x ? x.name : ''; };
   const names = l => U.listNames(l.map(nm)), touch = () => matchMedia('(pointer: coarse)').matches, sum = o => Object.values(o).reduce((a, b) => a + b, 0), seedOf = n => U.rng((S.board.seed || 1) + n * 977);
 
   // ---- panels ------------------------------------------------------------------------------------
   function ban(o) { big = !!(o && o.big); const low = Stage.name === 'quiz'; if (el.ban.classList.contains('low') !== low) el.ban.classList.toggle('low', low); if (el.ban.classList.contains('big') !== big) el.ban.classList.toggle('big', big); el.ban.classList.toggle('withcard', !!(o && o.x)); setHTML(el.ban, o ? (o.pic ? `<img class="pic" alt="" src="${o.pic}">` : '') + (o.n != null ? `<div class="num big-t">${o.n}</div>` : '') + (o.icon || '') + (o.tag ? `<em class="who" style="--c:${o.c || '#ff8a1f'}">${esc(o.tag)}</em>` : '') + (o.t ? `<div class="t big-t">${o.t}</div>` : '') + (o.x || '') + (o.s ? `<div class="s">${o.s}</div>` : '') : ''); }
   const dock = h => { setHTML(el.dock, h || ''); if (h && h.includes('class="pick')) UI.fitWords(el.dock, '.pick > span'); };
+  // Four answers go next to each other in twos. But if one of them is a word so long that they would all have to go tiny, they go underneath each other instead.
+  const wordy = a => { if (!a || a.classList.contains('bigs')) return; if (a.dataset.tall) { a.classList.remove('list'); a.dataset.tall = ''; } if (UI.fitWords(a, '.an > span') < 13.5 && !a.classList.contains('list')) { a.classList.add('list'); a.dataset.tall = 1; UI.fitWords(a, '.an > span'); } };
+  const refit = () => { wordy($('.ans', el.dock)); if ($('.pick', el.dock)) UI.fitWords(el.dock, '.pick > span'); };   // somebody turned their phone round
   const later = (ms, fn) => { const id = sc.id, r = room; timers.push(setTimeout(() => { if (on && room === r && sc && sc.id === id && gone !== id) fn(); }, Math.max(0, ms - Math.max(0, clk() - sc.t0)))); };
   const clockBar = () => sc.end ? `<div class="clock ${sc.calm ? 'calm' : ''}"><u></u></div>` : '';
   const key = () => sc.id + (sc.rev ? 'r' : '');
   /* Nothing with words on it goes away until you have tapped. This is the button for that. Once you have tapped,
      it says who everybody is waiting for. It looks after itself: whatever a screen puts in the panel, it goes underneath. */
   function nextBar() {
-    const old = $('.next', el.dock), up = sc && S && sc.wait && gone !== sc.id && sc.k !== 'mini' && (sc.k !== 'minidone' || document.body.classList.contains('mini-over')); if (!up) { if (old) old.remove(); return; }
+    const old = $('.next', el.dock), up = sc && S && sc.wait && gone !== sc.id && sc.k !== 'mini' && (sc.k !== 'minidone' || document.body.classList.contains('mini-over')) && (sc.k !== 'lair' || ruled === sc.id); if (!up) { if (old) old.remove(); return; }
     const k = key(), ok = sc.ok || {}, I = room.me && P(room.me), pals = S.players.filter(p => !p.bot && p.online && !mine(p.id)), left = pals.filter(p => !ok[p.id]), in_ = pals.filter(p => ok[p.id]), t = performance.now(); if (seen !== k) { seen = k; seenAt = t; }
-    const sent = !I || ok[I.id] || (skipped === k && t - sentAt < 2600), faces = l => l.length ? `<em>${l.slice(0, 4).map(p => mug(p)).join('')}</em>` : '', word = sc.k === 'intro' && sc.pg === 4 ? "Let's go!" : /^(topic|versus)$/.test(sc.k) || (sc.k === 'land' && sc.type === 'quiz') ? "I'm ready!" : 'Next';
+    const sent = !I || ok[I.id] || (skipped === k && t - sentAt < 2600), faces = l => l.length ? `<em>${l.slice(0, 4).map(p => mug(p)).join('')}</em>` : '', word = sc.k === 'intro' && sc.pg === 4 ? "Let's go!" : /^(topic|versus|lair)$/.test(sc.k) || (sc.k === 'land' && sc.type === 'quiz') ? "I'm ready!" : 'Next';
     const h = sent ? left.length ? `<div class="next done">${faces(left)}<span>Waiting for ${names(left.map(p => p.id).slice(0, 3))}${left.length > 3 ? ' and more' : ''}<span class="dots"></span></span></div>` : `<button class="b green next" disabled><span>${word}</span></button>` : `<button class="b green next${in_.length && left.length === 0 ? ' throb' : ''}${sc.k === 'minidone' ? ' late' : ''}" data-do="skip" data-main><span>${word}</span>${faces(in_)}</button>`;
     if (old && old._h === h) return; const box = document.createElement('div'); box.innerHTML = h; const b = box.firstChild; b._h = h; if (old) { b.classList.add('still'); old.replaceWith(b); } else el.dock.appendChild(b);
   }
@@ -36,18 +39,21 @@ const Play = (() => {
   const panels = () => { ban(null); dock(''); };
 
   // ---- where the camera goes, and what is playing ----------------------------------------------------------
-  const cams = () => Stage.cams; function board(cam) { Stage.show('board'); if (cam) Stage.look(cam); tiny(); }
+  const cams = () => Stage.cams; function board(cam) { Stage.show('board'); if (cam) Stage.look(cam); }
   // Several people on the move at once: fit them all in, unless they are miles apart.
   function watchMovers() { const l = movers.map(P).filter(Boolean), at = l.map(p => p.pos); if (l.length < 2) return Stage.look(cams().follow(movers[0])); if (Math.max(...at) - Math.min(...at) > 13) return Stage.look(cams().follow(movers.includes(room.me) ? room.me : l.sort((a, b) => b.pos - a.pos)[0].id)); Stage.look(cams().group(movers.slice())); }
   const everyone = () => { const l = S.players.slice().sort((a, b) => b.pos - a.pos), lead = l[0].pos; return l.filter(p => lead - p.pos < 13).map(p => p.id); };
   function zoneTune() { const z = S.board.zones, i = S.round - 1, l = Sound.Tunes.sets.zone[z[i % z.length]] || ['waddle']; UI.music(l[Math.floor(i / z.length) % l.length], 1); }
-  function quizTune() { const l = Sound.Tunes.sets.quiz; UI.music(sc.mode === 'duel' || sc.k === 'bet' || sc.k === 'versus' ? 'duel' : sc.mode === 'gate' ? 'bouncer' : l[S.round % l.length], 1); }
+  function quizTune() { const l = Sound.Tunes.sets.quiz; if (sc.mode === 'boss') return UI.music('mars', [1, 1, 1.05, 1.1, 1.2][sc.n - 1] || 1); UI.music(sc.mode === 'duel' || sc.k === 'bet' || sc.k === 'versus' ? 'duel' : l[S.round % l.length], 1); }
   const studio = (title, col, duo, focus) => { Stage.show('quiz'); const s = Stage.set; s.title(title, col); if (String(s.duo || '') !== String(duo || '')) s.set(duo); s.focus = focus || null; };
 
-  // Tiny the bouncer joins the cast whenever somebody reaches the door, and that is where he belongs, wherever the quiz put him.
-  const atDoor = () => sc && (sc.k === 'gate' || sc.k === 'out' || (/^(topics|topic)$/.test(sc.k) && sc.why === 'gate') || (sc.k === 'quiz' && sc.mode === 'gate'));
-  function cast() { const l = S.players.map(p => ({ id: p.id, char: p.char, name: p.name, color: color(p) })); if (atDoor()) l.push({ id: 'tiny', char: 'tiny', name: 'Tiny', color: '#3a1030' }); Stage.cast(l); tiny(); }
-  function tiny() { const a = Stage.actor('tiny'); if (!a || Stage.name !== 'board') return; a.away = a.gone = 1; const p = Stage.L.pts[S.board.n], at = new THREE.Vector3(p[0] + 2.5, p[1] + .1, p[2] - .3); if (!(a.pos.distanceTo(at) < 1 && a.to.p.distanceTo(at) < 1)) a.put(at, -.55, 1.12); }
+  function cast() { Stage.cast(S.players.map(p => ({ id: p.id, char: p.char, name: p.name, color: color(p) }))); }
+  // The evil lair of 2018 Anna. Only the one she grabbed is there.
+  const LAIR = /^(lair|beaten|thrown)$/, inLair = () => !!sc && (LAIR.test(sc.k) || (sc.k === 'quiz' && sc.mode === 'boss')); function den() { Stage.show('lair'); if (Lair.set.who !== sc.p) { Lair.set.who = sc.p; Stage.seats(true); } UI.veil(false); }
+  /* She takes a moment to make, so that starts as soon as somebody is past halfway: a little bit at a time, whenever nothing else is going on. */
+  let baking = 0; function bake() {
+    if (baking || !S || !S.board || !S.players.some(p => p.pos > S.board.n * .5)) return; baking = 1; const more = () => { baking = 0; if (!on) return; const busy = Mini.cur || Stage.gagging || document.hidden || Guide.trying || (Stage.actors && Stage.actors().some(a => a.job)); if (!busy && Lair.step()) { baking = 2; return; } baking = 1; setTimeout(more, busy ? 700 : 90); }; Sound.annaIn(); setTimeout(more, 1200);
+  }
 
   // ---- the race along the top ----------------------------------------------------------------------------------
   function track() {
@@ -59,7 +65,7 @@ const Play = (() => {
 
   // ---- name tags -------------------------------------------------------------------------------------------------
   function tags(a) {
-    if (!S || !on) return null; if (a.id === 'tiny') return { html: 'Tiny', color: '#3a1030', cls: '', top: 1, up: Stage.name === 'quiz' && a.to.p.z < -3 }; const p = P(a.id); if (!p) return null; let html = esc(p.name), cls = p.online || p.bot ? '' : 'zz', top = mine(p.id) ? 1 : 0; const TICK = '<span class="tick">✓</span>';
+    if (!S || !on) return null; const p = P(a.id); if (!p) return null; let html = esc(p.name), cls = p.online || p.bot ? '' : 'zz', top = mine(p.id) ? 1 : 0; const TICK = '<span class="tick">✓</span>';
     if (sc && gone !== sc.id) { if (/^(quiz|guess|bet)$/.test(sc.k) && sc.who.includes(p.id)) { if (sc.tally && sc.of && p.id in sc.tally) html += ` <b>${sc.tally[p.id]}</b>`; if (sc.k === 'quiz' && sc.rev) { const ok = sc.rev.pick[p.id] === sc.rev.a; cls += ok ? ' right' : ' wrong'; if (ok) html += TICK; } else if (!sc.rev && sc.got[p.id]) html += TICK; } if (p.id === sc.p || p.id === sc.m) top = 2; }
     return { html, color: color(p), cls, top, up: Stage.name === 'quiz' && a.to.p.z < -3 };
   }
@@ -75,7 +81,7 @@ const Play = (() => {
       if (pg < 3 && left && sc.wait && knows === S.board.seed) { if (fresh) { const id = sc.id; timers.push(setTimeout(() => { if (sc && sc.id === id) { skipped = key(); sentAt = performance.now(); room.answer(id, { skip: 1 }); } }, 250)); } }
       const know = pg < 3 && left && knows !== S.board.seed ? '<button class="b sm white" data-do="know">Skip the rules</button>' : '', page = (h, x) => dock(`<div class="panel up rules"><div class="t-head"><h3>${h}</h3>${know}</div>${x}</div>`);
       if (pg === 0) {
-        ban({ t: 'First to the feast wins!', s: 'Get to the end before anybody else and all this junk food is yours.' }); if (fresh) vox('ooh', S.players[0].char, { v: .6 });
+        ban({ t: 'First to the feast wins!', s: 'Get to the end before anybody else, beat 2018 Anna, and all this junk food is yours.' }); if (fresh) vox('ooh', S.players[0].char, { v: .6 });
         page('On your turn', `<div class="steps">${[[`<img alt="" src="${pic('snackbox')}">`, 'Play a power', 'If you have one, and only if you want to.'], [`<b class="die">5</b>`, 'Roll the dice', 'Then waddle along the path, puffing and panting.'], [spot('quiz'), 'Do what your space says', 'Questions, mini-games, food fights, farts...']].map(([i, t, x], n) => `<div><u>${n + 1}</u>${i}<p><b>${t}</b>${x}</p></div>`).join('')}</div>`);
       } else if (pg === 1) {
         ban(null); if (fresh) sfx('ping'); page('What the spaces do', `<div class="spgrid">${Guide.ORDER.map(t => `<button data-do="space" data-v="${t}">${spot(t)}<p><b>${esc(Rules.SPACES[t].name)}</b>${esc(Rules.SPACES[t].brief)}</p></button>`).join('')}</div><p class="small ctr foot">After every round you all play a <b>mini-game</b> or a <b>quiz</b> together.</p>`);
@@ -128,14 +134,14 @@ const Play = (() => {
     },
 
     topics(fresh) {
-      const I = mine(sc.p), all = sc.all; if (fresh) { menuT = null; if (Stage.name !== 'board') board(cams().close(sc.p)); else Stage.look(cams().close(sc.p)); tiny(); if (I) { sfx('ping'); UI.buzz(40); } }
-      const why = { duel: sc.foe ? `to beat <b>${mine(sc.foe) ? 'you' : nm(sc.foe)}</b> at` : '', gate: sc.foe ? `to stump <b>${mine(sc.foe) ? 'you' : nm(sc.foe)}</b> with` : '', last: 'for everyone, because last place picks', menu: 'for everyone', feast: 'for everyone' }[sc.why] || '';
+      const I = mine(sc.p), all = sc.all; if (fresh) { menuT = null; if (Stage.name !== 'board') board(cams().close(sc.p)); else Stage.look(cams().close(sc.p)); if (I) { sfx('ping'); UI.buzz(40); } }
+      const why = { duel: sc.foe ? `to beat <b>${mine(sc.foe) ? 'you' : nm(sc.foe)}</b> at` : '', last: 'for everyone, because last place picks', menu: 'for everyone', feast: 'for everyone' }[sc.why] || '';
       const btn = (o, i) => { const t = topicOf(o.t), s = subOf(o.t, o.s); return `<button class="pick" data-do="topic" data-v="${o.t}" data-s="${o.s || ''}" style="--c:${t.color}" ${I ? '' : 'disabled'} ${i ? '' : 'data-main'}><u>${t.pic}</u><span>${esc(s || t.name)}</span>${s ? `<small>${esc(t.name)}</small>` : ''}</button>`; };
       ban({ t: I ? 'Pick a topic' : `${nm(sc.p)} picks`, s: why ? (I ? 'Pick one ' : 'Choosing a topic ') + why : '' });
-      if (all && I) { const t = menuT && topicOf(menuT); return dock(`<div class="panel up"><div class="t-head"><h3>${t ? esc(t.name) : 'The Secret Menu'}</h3>${clockBar()}${t ? '<button class="b sm white" data-do="menuback">Back</button>' : ''}</div><div class="menu-all">${t ? `<button class="pick" data-do="sub" data-v="" style="--c:${t.color}" data-main><u>${t.pic}</u>Anything</button>` + t.subs.filter(s => ((sc.opts.find(o => o.t === menuT) || {}).subs || []).includes(s.id)).map(s => `<button class="pick" data-do="sub" data-v="${s.id}" style="--c:${t.color}">${esc(s.name)}</button>`).join('') : sc.opts.map(o => { const q = topicOf(o.t); return `<button class="pick" data-do="menut" data-v="${o.t}" style="--c:${q.color}"><u>${q.pic}</u>${esc(q.name)}</button>`; }).join('')}</div></div>`); }
+      if (all && I) { const t = menuT && topicOf(menuT); return dock(`<div class="panel up"><div class="t-head"><h3>${t ? esc(t.name) : 'The Secret Menu'}</h3>${clockBar()}${t ? '<button class="b sm white" data-do="menuback">Back</button>' : ''}</div><div class="menu-all">${t ? `<button class="pick" data-do="sub" data-v="" style="--c:${t.color}" data-main><u>${t.pic}</u><span>Anything</span></button>` + t.subs.filter(s => ((sc.opts.find(o => o.t === menuT) || {}).subs || []).includes(s.id)).map(s => `<button class="pick" data-do="sub" data-v="${s.id}" style="--c:${t.color}"><span>${esc(s.name)}</span></button>`).join('') : sc.opts.map(o => { const q = topicOf(o.t); return `<button class="pick" data-do="menut" data-v="${o.t}" style="--c:${q.color}"><u>${q.pic}</u><span>${esc(q.name)}</span></button>`; }).join('')}</div></div>`); }
       if (all) return dock(waitbar(sc.p, `<b>${nm(sc.p)}</b> is reading the Secret Menu`)); dock(`<div class="panel up"><div class="t-head"><h3>${I ? 'What are you good at?' : 'Which one will it be?'}</h3>${clockBar()}</div><div class="picks four">${sc.opts.map(btn).join('')}</div></div>`);
     },
-    topic(fresh) { if (!fresh) return; const t = topicOf(sc.t), s = subOf(sc.t, sc.s); if (sc.why === 'gate') studio(t.name, t.color, [doorP(), 'tiny']); else studio(t.name, t.color, null); quizTune(); sfx('fanfare', { v: .7 }); ban(null); dock(`<div class="panel up"><div class="about big"><u>${t.pic}</u><p><b>${esc(s || t.name)}</b>${{ gate: 'Get past Tiny, and dinner is served.', risk: 'One question. No pressure.' }[sc.why] || 'Three questions for everyone. One space for each right answer.'}</p></div></div>`); },
+    topic(fresh) { if (!fresh) return; const t = topicOf(sc.t), s = subOf(sc.t, sc.s); studio(t.name, t.color, null); quizTune(); sfx('fanfare', { v: .7 }); ban(null); dock(`<div class="panel up"><div class="about big"><u>${t.pic}</u><p><b>${esc(s || t.name)}</b>${sc.why === 'risk' ? 'One question. No pressure.' : 'Three questions for everyone. One space for each right answer.'}</p></div></div>`); },
 
     bet(fresh) {
       const t = topicOf(sc.t), sub = subOf(sc.t, sc.s), about = `<div class="about"><u>${t.pic}</u><p><b>${esc(sub || t.name)}</b>Three questions each. All three right means double spaces!</p></div>`; if (fresh) { studio(`${P(sc.a).name} v ${P(sc.b).name}`, t.color, [sc.a, sc.b]); quizTune(); sfx('drum', { v: .6 }); } const I = sc.who.includes(room.me), done = I && (sc.got[room.me] || (picked && picked.id === sc.id)); ban(null);
@@ -146,12 +152,12 @@ const Play = (() => {
 
     quiz(fresh) {
       const q = sc.q, t = topicOf(q.topic), I = sc.who.includes(room.me), rev = sc.rev, my = picked && picked.id === sc.id ? picked.v : rev && I ? rev.pick[room.me] : null, locked = !!rev || (I && (sc.got[room.me] || my != null));
-      if (fresh) { studio(t.name, t.color, sc.mode === 'duel' ? [sc.a, sc.b] : sc.mode === 'gate' ? [sc.p, 'tiny'] : null, sc.mode === 'risk' ? sc.p : null); quizTune(); tick5 = -1; revd = ''; Bank.remember([q.id]); if (!rev) { sfx('whoosh', { v: .5 }); for (const id of sc.who) Stage.mood(id, 'think', 0); } }
+      if (fresh) { if (sc.mode === 'boss') { den(); Lair.question(sc, sc.say); UI.foe(sc.of - sc.n + 1, sc.of); } else studio(t.name, t.color, sc.mode === 'duel' ? [sc.a, sc.b] : null, sc.mode === 'risk' ? sc.p : null); quizTune(); tick5 = -1; revd = ''; Bank.remember([q.id]); if (!rev) { sfx('whoosh', { v: .5 }); for (const id of sc.who) Stage.mood(id, 'think', 0); } }
       const tf = q.o.length === 2, long = Math.max(...q.o.map(o => o.length)), cls = tf ? 'tf' : q.big ? 'bigs' : long > 34 ? 'list' : '', cut = (sc.cut && sc.cut[room.me]) || [], L = q.t.length + (q.pic ? 20 : 0), pk = q.pic ? (q.pic.replace(/^\w+:/, '')) : '', many = [...pk].length > 2 && !/^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(pk) && !/^\u{1F3F4}/u.test(pk);
-      const btn = (o, i) => { const who = rev ? sc.who.filter(id => rev.pick[id] === i) : []; return `<button class="an ${long > 22 ? 'tiny' : ''} ${cut.includes(i) ? 'cut' : ''} ${my === i ? 'mine' : ''} ${rev ? i === rev.a ? 'good' : my === i ? 'bad' : '' : ''}" data-do="pick" data-quiet="1" data-v="${i}" ${locked || !I || cut.includes(i) ? 'disabled' : ''}>${tf || q.big ? '' : `<b>${'ABCD'[i]}</b>`}<span>${esc(o)}</span>${who.length ? `<em>${who.map(id => mug(P(id))).join('')}</em>` : ''}</button>`; };
+      const btn = (o, i) => { const who = rev ? sc.who.filter(id => rev.pick[id] === i) : []; return `<button class="an ${long > 22 ? 'tiny' : ''} ${cut.includes(i) ? sc.eat ? 'cut ate' : 'cut' : ''} ${my === i ? 'mine' : ''} ${rev ? i === rev.a ? 'good' : my === i ? 'bad' : '' : ''}" data-do="pick" data-quiet="1" data-v="${i}" ${locked || !I || cut.includes(i) ? 'disabled' : ''}>${tf || q.big ? '' : `<b>${'ABCD'[i]}</b>`}<span>${sc.eat && cut.includes(i) ? 'Anna ate it' : esc(o)}</span>${who.length ? `<em>${who.map(id => mug(P(id))).join('')}</em>` : ''}</button>`; };
       const head = sc.of ? `${sc.n} of ${sc.of}` : sc.mode === 'risk' ? `Win ${sc.win}, lose ${-sc.lose}` : '', sub = subOf(q.topic, q.sub);
       const foot = rev ? '' : !I ? `<p class="q-wait">${sc.mode === 'risk' ? nm(sc.p) + ' is on their own here' : 'You are just watching this one'}</p>${lonely() ? '<button class="b sm blue wide" data-do="peek" data-main style="margin-top:10px">Show the answer</button>' : ''}` : locked ? `<p class="q-wait">${waiting()}<span class="dots"></span></p>` : '';
-      dock(`<div class="panel ${fresh ? 'up' : ''} qcard"><div class="q-top"><span class="q-topic" style="--c:${t.color}">${t.pic} ${esc(sub && sub.length < 22 && !/Mixed/.test(sub) ? sub : t.name)}</span><span class="q-n">${head}</span>${rev ? '' : clockBar()}</div>${q.pic ? `<div class="q-pic ${many ? 'many' : ''}">${esc(pk)}</div>` : ''}<div class="q-text ${L > 125 ? 'vlong' : L > 74 ? 'long' : ''}">${esc(q.t)}</div><div class="ans ${cls} ${locked ? 'locked' : ''}">${q.o.map(btn).join('')}</div>${rev && rev.info ? `<div class="q-info">${esc(rev.info)}</div>` : ''}${foot}</div>`); if (!q.big) UI.fitWords($('.ans', el.dock), '.an > span');
+      dock(`<div class="panel ${fresh ? 'up' : ''} qcard"><div class="q-top"><span class="q-topic" style="--c:${t.color}">${t.pic} ${esc(sub && sub.length < 22 && !/Mixed/.test(sub) ? sub : t.name)}</span><span class="q-n">${head}</span>${rev ? '' : clockBar()}</div>${q.pic ? `<div class="q-pic ${many ? 'many' : ''}">${esc(pk)}</div>` : ''}<div class="q-text ${L > 125 ? 'vlong' : L > 74 ? 'long' : ''}">${esc(q.t)}</div><div class="ans ${cls} ${locked ? 'locked' : ''}">${q.o.map(btn).join('')}</div>${rev && rev.info ? `<div class="q-info">${esc(rev.info)}</div>` : ''}${foot}</div>`); wordy($('.ans', el.dock));
       if (!rev) return ban(null); if (revd === key()) return; revd = key(); reveal(q, rev, I);
     },
     result(fresh) {
@@ -200,9 +206,17 @@ const Play = (() => {
       if (!fresh) { if (document.body.classList.contains('mini-over')) panel(); return; } let d = 0; dock(''); if (Mini.cur && Mini.cur.sid) { Mini.cur.scores(sc.score); d = Mini.cur.result(sc); } UI.music('lobby', 1.05); if (d) { const id = sc.id; timers.push(setTimeout(() => { if (sc && sc.id === id && gone !== id) show(); }, d)); } else show();
     },
 
-    gate(fresh) { if (!fresh) return; board(); Stage.look(() => { const p = Stage.L.pts[S.board.n], k = Stage.narrow(); Stage.fit(new THREE.Vector3(p[0] + 1.1, p[1] + 1.7, p[2]), 6.4, 4.6, new THREE.Vector3(-.12, .2, 1), lerp(36, 44, k)); Stage.view.k = 3; }); UI.music('bouncer', 1); dock(''); vox('groan', 'tiny'); later(500, () => { UI.bubble('tiny', Lines.bouncer[sc.tries > 1 ? 3 : sc.id % 3], 7); Stage.mood('tiny', 'angry', 3); }); ban({ t: 'Tiny the Bouncer', s: sc.need === sc.of ? `${verb(sc.p, 'have', 'has')} to get ${sc.need === 1 ? 'one question' : `all ${sc.need} questions`} right to get in.` : `${verb(sc.p, 'have', 'has')} to get <b>${sc.need} of ${sc.of}</b> right to get in, or ${mine(sc.p) ? 'you fly' : 'they fly'} back 5.<span class="wins">Everyone else plays too: 1 space for each right answer.</span>` }); },
-    in(fresh) { if (!fresh) return; board(cams().follow(sc.p)); dock(''); sfx('cheer'); vox('yay', P(sc.p).char); ban({ t: `${verb(sc.p, 'are', 'is')} in!`, s: S.teams ? 'The rest of the team still has to waddle over.' : '' }); },
-    out(fresh) { if (!fresh) return; board(cams().follow(sc.p)); dock(''); sfx('sad'); vox('yell', P(sc.p).char); Stage.mood(sc.p, 'shock', 2); ban({ t: 'Bounced!', s: `${verb(sc.p, 'fly', 'flies')} back 5 spaces. Try again next time.` }); },
+    // ---- 2018 Anna ----
+    grab(fresh) { if (!fresh) return; endMini(); panels(); UI.noBubbles(); Stage.clearDice(); if (clk() - sc.t0 > 1500) return UI.veil(true); board(); Lair.grab(sc.p, sc.again); },
+    lair(fresh) {
+      const I = mine(sc.p), them = I ? 'you' : nm(sc.p), again = sc.say > 1, show = () => { ruled = sc.id; rules(); nextBar(); };
+      const rules = () => { ban(null); dock(`<div class="panel up evil"><h2>The evil lair of 2018 Anna</h2><div class="steps">${[['<b class="die">5</b>', 'Five questions', `All five right and ${I ? 'you have' : them + ' has'} beaten her.${sc.eat ? ' She is so hungry now that she even eats two of the wrong answers.' : again && sc.full ? ' They are easier this time, because she is full of planets.' : ''}`], [`<b class="die bad">-${Rules.BOSS.back}</b>`, 'One wrong answer', `She puts mustard on ${them} and throws ${I ? 'you' : 'them'} back ${Rules.BOSS.back} spaces.`], [`<b class="die ok">+1</b>`, I || !room.me ? 'The others play too' : 'You play too', S.players.length > 2 || I ? 'Everybody else gets 1 space for each right answer.' : 'You get 1 space for each right answer.']].map(([i, t, x]) => `<div>${i}<p><b>${t}</b>${x}</p></div>`).join('')}</div></div>`); };
+      if (!fresh) { if (ruled === sc.id) rules(); return; } den(); ban(null); dock(''); const fight = () => { UI.music('mars', 1); UI.foe(sc.of, sc.of); }; if (clk() - sc.t0 > 4000) { Lair.calm(); fight(); return show(); } UI.foe(); if (Sound.ready) Sound.stop(.6);
+      Lair.arrive(again); if (!again) later(700, () => sfx('crickets', { v: .5 })); later(again ? 1900 : 3150, fight); later(again ? 2700 : 4300, show);
+    },
+    beaten(fresh) { if (!fresh) return; den(); ban(null); dock(''); UI.foe(0, Rules.BOSS.of); if (clk() - sc.t0 > 4000) return; Lair.beaten(); later(6200, () => ban({ t: `${verb(sc.p, 'beat', 'beat')} 2018 Anna!`, s: `All ${Rules.BOSS.of} right! She did not see that coming.` })); },
+    thrown(fresh) { if (!fresh) return; den(); ban(null); dock(''); if (clk() - sc.t0 < 2500) Lair.thrown(sc.again, sc.say); },
+    in(fresh) { if (!fresh) return; board(cams().follow(sc.p)); zoneTune(); dock(''); sfx('cheer'); vox('yay', P(sc.p).char); ban({ t: `${verb(sc.p, 'are', 'is')} at the feast!`, s: S.teams ? `The rest of the team only ${S.players.filter(p => p.team === P(sc.p).team && !p.done).length > 1 ? 'have' : 'has'} to get there. No more Anna!` : '' }); },
     gag(fresh) { if (!fresh) return; if (clk() - sc.t0 > 1500) return; if (Mini.cur) endMini(); panels(); UI.noBubbles(); Stage.clearDice(); const who = sc.p ? P(sc.p).name : '', line = sc.line == null ? who : Lines.gag[sc.line % Lines.gag.length].replace('{N}', who); if (sc.kind && Stage.name !== 'board') Stage.show('board'); Stage.gag({ p: sc.p, kind: sc.kind, sh: sc.sh, who: sc.who, look: sc.look }, line); },
 
     over(fresh) {
@@ -211,9 +225,9 @@ const Play = (() => {
       const show = () => dock(`<div class="panel up"><div class="rows scroll">${O.rank.map((id, i) => { const p = P(id), a = O.awards[id]; return `<div class="row ${W.includes(p) ? 'win' : mine(id) ? 'me' : ''}" style="--c:${color(p)};animation-delay:${i * .1}s"><span class="pl">${i + 1}</span>${mug(p, W.includes(p) ? 'happy' : 'sad')}<span class="nm">${esc(p.name)}<span class="award"><b>${esc(a.n)}</b> ${esc(a.t)}${a.v ? ` (${a.v})` : ''}</span></span><span class="sc">${p.done ? 'Home!' : S.board.n - p.pos + ' to go'}</span></div>`; }).join('')}</div><div style="padding:14px 4px 0">${room.host ? '<button class="b big green wide throb" data-do="again" data-main>Play again</button>' : `<p class="ctr">Waiting for <b>${esc((room.L.players.find(p => p.id === room.L.host) || {}).name || 'the host')}</b> to go again<span class="dots"></span></p>`}</div></div>`); if (fresh) later(3800, show); else if (el.dock.firstChild) show();
     }
   };
+  let ruled = 0;
   const told = (t, id) => mine(id) || !t.them ? esc(t.text) : esc(t.them).replace('{N}', nm(id)).replace('{S}', esc(UI.possess(P(id).name)));   // "You pick the topic" or "Kev picks the topic"
   const lonely = () => !!room.me && !S.players.some(p => !p.bot && p.online && !mine(p.id));   // just me and the computers
-  const doorP = () => { const l = S.players.filter(p => !p.done).sort((a, b) => b.pos - a.pos); return l.length ? l[0].id : S.players[0].id; };
   const row = (id, o) => { const p = P(id), n = o.pt; return `<div class="row ${mine(id) ? 'me' : ''}" style="--c:${color(p)};animation-delay:${(o.i || 0) * .08}s">${o.pl ? `<span class="pl">${o.pl}</span>` : ''}${mug(p, n > 0 ? 'happy' : n < 0 ? 'sad' : 'idle')}<span class="nm">${esc(p.name)}</span>${o.mid || ''}<span class="pt ${n < 0 ? 'neg' : n ? '' : 'zero'}">${n > 0 ? '+' + n : n < 0 ? '−' + -n : '0'}</span></div>`; };
 
   // ---- the answer is... ------------------------------------------------------------------------------------------------
@@ -221,7 +235,7 @@ const Play = (() => {
   function reveal(q, rev, I) {
     const r = seedOf(sc.id), ok = I && rev.pick[room.me] === rev.a, pts = sc.pts || {}, my = pts[room.me] || 0; for (const id of sc.who) { const y = rev.pick[id] === rev.a, a = Stage.actor(id); if (!a) continue; if (y) { Stage.mood(id, 'happy', 2.4); setTimeout(() => { if (on && Stage.name === 'quiz') Stage.feed(id); }, 150 + r() * 350); } else if (sc.who.length < 5 && r.chance(sc.mode === 'risk' ? 1 : .45)) setTimeout(() => { if (on && Stage.name === 'quiz') Stage.pie(id); }, 250 + r() * 400); else Stage.mood(id, 'sad', 2.4); }
     if (I) { sfx(ok ? 'right' : 'wrong'); UI.buzz(ok ? 30 : [60, 50, 60]); } else sfx(sc.who.some(id => rev.pick[id] === rev.a) ? 'right' : 'wrong', { v: .7 }); const none = I && rev.pick[room.me] < 0;
-    if (sc.mode === 'gate') { const y = rev.pick[sc.p] === rev.a; ban({ t: y ? (sc.tally[sc.p] >= sc.need ? 'In you go!' : 'Correct!') : 'Wrong!', s: `${nm(sc.p)}: ${(sc.tally || {})[sc.p] || 0} of ${sc.need} needed` }); return; }
+    if (sc.mode === 'boss') { const y = rev.pick[sc.p] === rev.a, left = sc.of - sc.n + (y ? 0 : 1), me = mine(sc.p); UI.foe(left, sc.of); Lair.answer(y, left); ban({ t: y ? (left ? 'Right!' : 'All five!') : 'Wrong!', s: [me ? '' : I ? (ok ? `You got it ${y ? 'too' : 'right'}: +1 space for you` : none ? 'You were too slow' : 'You got it wrong') : '', y ? (left ? `${left} more to go` : '') : `${verb(sc.p, 'are', 'is')} in trouble now`].filter(Boolean).join('. ') }); return; }
     if (sc.mode === 'risk') { const n = pts[sc.p] || 0; ban({ t: n > 0 ? 'It paid off!' : 'Oh dear!', s: `${verb(sc.p, 'go', 'goes')} ${n > 0 ? 'forward' : 'back'} ${plural(Math.abs(n), 'space')}` }); if (n) setTimeout(() => UI.plus(sc && sc.p, n), 300); return; }
     if (!I) return ban({ t: rev.pick[sc.a] === rev.a ? (rev.pick[sc.b] === rev.a ? 'Both right!' : `${nm(sc.a)} scores!`) : rev.pick[sc.b] === rev.a ? `${nm(sc.b)} scores!` : 'Both wrong!' }); ban({ t: ok ? r.pick(YES) : none ? 'Too slow!' : r.pick(NO), s: my ? `You move ${plural(my, 'space')}` : ok && rev.first === room.me && sc.who.length > 2 ? 'And you were the quickest' : '' });
     if (sc.mode === 'bite') setTimeout(() => { if (sc && sc.rev === rev) for (const id in pts) UI.plus(id, pts[id]); }, 500);
@@ -271,10 +285,10 @@ const Play = (() => {
     end(); room = r; on = true; sc = null; gone = 0; skipped = ''; picked = null; revd = ''; UI.cover(''); el.hud.classList.remove('off-top'); el.track._n = ''; el.emo.classList.remove('hide'); el.pausebtn.classList.add('hide'); UI.tagsFrom(tags); UI.frames.add(frame); addEventListener('keydown', keys); Stage.me = r.me;
   }
   function endMini() { Guide.stop(); if (Mini.cur) Mini.cur.stop(); document.body.classList.remove('in-mini', 'mini-over'); el.pausebtn.classList.add('hide'); el.mini.innerHTML = ''; }
-  function end() { on = false; UI.frames.delete(frame); removeEventListener('keydown', keys); timers.forEach(clearTimeout); timers = []; if (el.mini) endMini(); if (Stage.gagging) Stage.endGag(); UI.tagsFrom(null); sc = null; S = null; if (el.cover) UI.cover(''); }
+  function end() { on = false; UI.frames.delete(frame); removeEventListener('keydown', keys); timers.forEach(clearTimeout); timers = []; if (el.mini) endMini(); if (Stage.gagging) Stage.endGag(); if (el.foe) { UI.foe(); UI.veil(false); } UI.tagsFrom(null); sc = null; S = null; if (el.cover) UI.cover(''); }
   function state(s) {
-    S = s; const x = s.scene, fresh = !!x && (!sc || sc.id !== x.id); if (fresh) { timers.forEach(clearTimeout); timers = []; el.ban._h = null; el.dock._h = null; gone = 0; if (sc && Mini.cur && x.k !== 'minidone' && !(x.k === 'mini' && Mini.cur.sid === x.id)) endMini(); if (x.k !== 'minidone') document.body.classList.remove('mini-over'); if (x.k !== 'gag' && Stage.gagging) Stage.endGag(); } sc = x;
-    Stage.me = room.me; Stage.board(s.board); cast(); Stage.sync(s.players); if (Stage.world) Stage.setTraps(s.traps); track(); pause(); if (!sc) return; el.hud.classList.toggle('off-top', sc.k === 'over'); if (gone === sc.id) return; draw(fresh);
+    S = s; const x = s.scene, fresh = !!x && (!sc || sc.id !== x.id); if (fresh) { timers.forEach(clearTimeout); timers = []; el.ban._h = null; el.dock._h = null; gone = 0; if (sc && Mini.cur && x.k !== 'minidone' && !(x.k === 'mini' && Mini.cur.sid === x.id)) endMini(); if (x.k !== 'minidone') document.body.classList.remove('mini-over'); if (x.k !== 'gag' && Stage.gagging) Stage.endGag(); } sc = x; if (fresh && !inLair()) { UI.foe(); if (x.k !== 'grab') UI.veil(false); }
+    Stage.me = room.me; Stage.board(s.board); cast(); Stage.sync(s.players); if (Stage.world) Stage.setTraps(s.traps); bake(); track(); pause(); if (!sc) return; el.hud.classList.toggle('off-top', sc.k === 'over'); if (gone === sc.id) return; draw(fresh);
   }
   function draw(fresh) { const f = V[sc.k]; if (sc.k === 'mini' && fresh) { seen = key(); seenAt = performance.now(); } try { if (f) f(!!fresh); nextBar(); } catch (e) { console.error(e); } }
   const redraw = () => { if (sc && gone !== sc.id) draw(false); };
@@ -288,7 +302,7 @@ const Play = (() => {
   function clear() { if (!sc || gone === sc.id) return; gone = sc.id; panels(); nextBar(); if (Mini.cur) endMini(); document.body.classList.remove('mini-over'); }
   function fx(f) {
     if (!S || !on) return; switch (f.k) {
-      case 'move': { const t = performance.now(), n = f.to - f.from, w = sc && sc.k === 'walk'; if (!w || f.how !== 'walk') clear(); if (t - moverAt > 260) movers = []; moverAt = t; movers.push(f.p); const p = P(f.p); if (p) p.pos = f.to; zoneTune(); Stage.play(f); if (!w || f.p !== sc.p) watchMovers(); if (!w && f.how === 'walk') setTimeout(() => UI.plus(f.p, n), 90); else if (n < 0) setTimeout(() => UI.plus(f.p, n), 90); return; }
+      case 'move': { const t = performance.now(), n = f.to - f.from, w = sc && sc.k === 'walk'; if (!w || f.how !== 'walk') clear(); if (t - moverAt > 260) movers = []; moverAt = t; movers.push(f.p); const p = P(f.p); if (p) p.pos = f.to; zoneTune(); Stage.play(f); if (!w || f.p !== sc.p) watchMovers(); if (!w && f.how === 'walk') setTimeout(() => UI.plus(f.p, n), 90); else if (n < 0) setTimeout(() => UI.plus(f.p, n), f.how === 'drop' ? 1300 : 90); if (f.how === 'drop') { UI.foe(); ban({ t: 'Thrown out!', s: `${verb(f.p, 'fall', 'falls')} back ${plural(-n, 'space')}` }); } return; }
       case 'swap': clear(); board(); Stage.play(f); { const a = P(f.a), b = P(f.b); if (a && b) { a.pos = f.pa; b.pos = f.pb; } } return;
       case 'trap': ban({ big: 1, pic: pic('bananaSkin'), t: 'Splat!', s: `${verb(f.p, 'found', 'found')} ${mine(f.by) ? 'your' : esc(UI.possess(P(f.by).name))} banana skin` }); Stage.play(f); return;
       case 'shield': board(cams().close(f.p)); ban({ big: 1, pic: pic('shield'), t: 'Blubber Shield!', s: `It bounced right off ${mine(f.p) ? 'your' : esc(UI.possess(P(f.p).name))} belly` }); Stage.play(f); return;
@@ -296,7 +310,7 @@ const Play = (() => {
       case 'loo': if (!f.quiet) ban({ big: 1, pic: pic('toilet'), t: 'Uh oh...', s: `${poss(f.p)} next roll can only be 1 to 3` }); Stage.play(f); return;
       case 'refill': dock(''); board(cams().group(everyone())); ban({ big: 1, pic: pic('snackbox'), t: 'Powers for all!', s: 'Already got three? Then move 1 instead.' }); S.players.forEach((p, i) => setTimeout(() => sfx('card', { v: .7 }), i * 130)); return;
       case 'snatch': ban({ big: 1, pic: pic('hand'), t: f.n ? 'Yoink!' : 'Nothing to steal!', s: f.n ? `${verb(f.p, 'pinched', 'pinched')} ${plural(f.n, 'power')}` : '' }); sfx(f.n ? 'card' : 'aww'); return;
-      case 'say': UI.bubble(f.p, f.t); return;
+      case 'say': UI.bubble(f.p, f.t || Lines.anna.mustard.after[f.goo % Lines.anna.mustard.after.length], f.goo == null ? undefined : 2.4); return;
       default: Stage.play(f);
     }
   }
@@ -309,5 +323,5 @@ const Play = (() => {
     if (!on || !sc) return; if (sc.k === 'wheel') spin(); const u = $('.clock u', el.dock); if (!u || !sc.end) return; const left = sc.end - clk(), k = clamp(left / sc.dur), hot = left < 5000; if (sc.calm) u.parentNode.classList.toggle('calm', left > sc.dur); u.style.transform = `scaleX(${k.toFixed(3)})`; u.parentNode.classList.toggle('hot', hot);
     const me = room.me && sc.who.includes(room.me) && !sc.got[room.me] && !(picked && picked.id === sc.id); if (hot && me && left > 0 && !S.paused) { const s = Math.ceil(left / 1000); if (s !== tick5) { tick5 = s; sfx(s % 2 ? 'tick' : 'tock', { v: .8 }); } } else if (!hot) tick5 = -1; if (me && sc.k === 'turn' && clk() - sc.t0 > 22000 && nagged !== sc.id) { nagged = sc.id; sfx('ping'); UI.buzz(80); const b = $('[data-main]', el.dock); if (b) b.classList.add('throb'); }
   }
-  return { begin, end, state, fx, step, slide, tap, prog: onProg, wait() { UI.cover(`<img alt="" src="${pic('burger')}"><h2>Laying the table<span class="dots"></span></h2>`); }, inset: () => !el.ban.firstChild ? null : el.ban.classList.contains('low') ? { b: el.ban.offsetHeight + (UI.side() ? 30 : 4) } : UI.short() ? big && el.ban.classList.contains('full') ? { l: innerWidth * .46 } : null : big ? { t: Math.max(0, el.ban.offsetHeight - 10) } : null, get scene() { return sc; }, get S() { return S; } };
+  return { begin, end, state, fx, step, slide, tap, refit, prog: onProg, wait() { UI.cover(`<img alt="" src="${pic('burger')}"><h2>Laying the table<span class="dots"></span></h2>`); }, inset: () => !el.ban.firstChild ? null : Stage.name === 'lair' ? { t: el.ban.offsetHeight + 2 } : el.ban.classList.contains('low') ? { b: el.ban.offsetHeight + (UI.side() ? 30 : 4) } : UI.short() ? big && el.ban.classList.contains('full') ? { l: innerWidth * .46 } : null : big ? { t: Math.max(0, el.ban.offsetHeight - 10) } : null, get scene() { return sc; }, get S() { return S; } };
 })();

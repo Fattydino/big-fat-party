@@ -78,7 +78,7 @@ const Engine = (() => {
     // Only computers left to answer, or people who have wandered off? Then there is no point in making everybody wait for them.
     hurry(c, ms) {
       const left = () => c.who.filter(id => !(id in c.ans)), idle = () => left().every(id => this.auto(this.P(id)) || this.away(this.P(id))); if (!idle()) return;
-      for (const id of left()) if (this.auto(this.P(id))) this.after(1 + ms * this.rng.range(.3, 1), () => { if (this.cur === c && !(id in c.ans)) this.answer(id, c.sc.id, c.brain(this.P(id))); });
+      for (const id of left()) if (this.auto(this.P(id)) && !this.hang(id, c.sc)) this.after(1 + ms * this.rng.range(.3, 1), () => { if (this.cur === c && !(id in c.ans)) this.answer(id, c.sc.id, c.brain(this.P(id))); });
       if (left().some(id => !this.auto(this.P(id)))) this.after(5000, () => { if (this.cur === c && idle()) c.finish(); });
     }
     setPace(o) { Object.assign(this.S.settings, o); this.push(); if (this.reader) this.reader.look(); if (this.S.paused) this.flush(); }
@@ -98,7 +98,9 @@ const Engine = (() => {
     auto(p) { return p.bot || !p.online; }
     setOnline(id, on) { const p = this.P(id); if (!p || p.online === on) return; p.online = on; this.push(); if (!on) this.nudge(p); if (this.dirty && this.S.paused) this.flush(); }
     // Someone vanished while we were waiting for them: play for them.
-    nudge(p) { const c = this.cur; if (c && c.who.includes(p.id) && !(p.id in c.ans)) this.after(2500, () => { if (this.cur === c && !(p.id in c.ans) && this.auto(p)) this.answer(p.id, c.sc.id, c.brain(p)); }); if (this.miniCur && this.miniCur.who.includes(p.id) && !this.miniCur.bots[p.id]) this.miniBot(p, .45); if (this.reader) this.reader.look(); }
+    nudge(p) { const c = this.cur; if (c && c.who.includes(p.id) && !(p.id in c.ans)) this.after(this.hang(p.id, c.sc) || 2500, () => { if (this.cur === c && !(p.id in c.ans) && this.auto(p)) this.answer(p.id, c.sc.id, c.brain(p)); }); if (this.miniCur && this.miniCur.who.includes(p.id) && !this.miniCur.bots[p.id]) this.miniBot(p, .45); if (this.reader) this.reader.look(); }
+    // But whoever is standing in front of 2018 Anna gets a while to come back. A phone that drops out for a moment would be a silly way to lose.
+    hang(id, sc) { return sc.mode === 'boss' && sc.p === id && !this.P(id).bot ? 20000 : 0; }
     pause(by) { if (this.dead || this.S.phase !== 'playing') return; this.S.paused = by || null; this.flush(); }
     replace(id, d) { const p = this.P(id); if (!p) return; Object.assign(p, d); this.miss[id] = 0; this.push(); if (this.reader) this.reader.look(); if (this.S.paused) this.flush(); }
 
@@ -113,7 +115,7 @@ const Engine = (() => {
         const c = this.cur = { sc, who, ans: {}, t0: this.now, brain: o.brain, check: o.check || (() => true), at: {} };
         c.finish = () => { if (this.cur !== c) return; this.cur = null; this.drop(c.timer); res(c); };
         c.timer = free ? null : this.after(ms + 350, () => { for (const p of real) if (!(p.id in c.ans)) this.missed(p); c.finish(); });
-        for (const id of who) { const p = this.P(id); if (this.auto(p)) this.after(o.think ? o.think(p) : this.think(p), () => { if (this.cur === c && !(id in c.ans)) this.answer(id, sc.id, o.brain(p)); }); }
+        for (const id of who) { const p = this.P(id); if (this.auto(p)) this.after(this.hang(id, sc) || (o.think ? o.think(p) : this.think(p)), () => { if (this.cur === c && !(id in c.ans) && this.auto(p)) this.answer(id, sc.id, o.brain(p)); }); }
         if (!who.length) this.after(1, c.finish);
       });
     }
@@ -135,7 +137,7 @@ const Engine = (() => {
     async run() {
       const S = this.S; if (!this.resumed) await this.intro(); else { this.scene({ k: 'msg', big: 'Where were we?', text: 'The game carries on from the last turn.' }); await this.read(55); }
       while (S.phase === 'playing') {
-        for (; S.ti < S.order.length; S.ti++) { this.save(); await this.turn(this.P(S.order[S.ti])); if (S.phase !== 'playing') break; await this.gag(); }
+        for (; S.ti < S.order.length; S.ti++) { const p = this.P(S.order[S.ti]); this.save(); await this.turn(p); if (p.fx.goo) p.fx.goo--; if (S.phase !== 'playing') break; await this.gag(); }
         if (S.phase !== 'playing') break;
         await this.roundEnd(); if (S.phase !== 'playing') break;
         S.ti = 0; S.round++;
@@ -173,7 +175,7 @@ const Engine = (() => {
       this.seatings(go); for (const m of go) { this.fx('move', { p: m.p.id, from: m.from, to: m.to, how: m.how, on: m.on }); m.p.pos = m.to; }
       if (go.length) { this.push(); await this.sleep(Math.max(...go.map(m => m.ms)) + 300); }
       for (const [p, t] of slips) { this.fx('trap', { p: p.id, at: t.at, by: t.by }); await this.pass(2600); if (await this.hit(p, this.P(t.by))) await this.move([[p, -3, 'slip']]); }
-      home.sort((a, b) => b[1] - a[1]); for (const [p] of home) { if (S.phase !== 'playing') return; if (!p.done && p.pos >= N) await this.gate(p); }
+      home.sort((a, b) => b[1] - a[1]); for (const [p] of home) { if (S.phase !== 'playing') return; if (!p.done && p.pos >= N) await (S.beat && S.beat[p.team] ? this.home(p) : this.boss(p)); }
     }
     // Who lands on top of whom: whoever gets to a space first is about to be sat on by the next one (once each, or we would be here all day).
     seatings(go) {
@@ -285,7 +287,8 @@ const Engine = (() => {
     // Ask one question. Returns {id: {ok, ms, pick}}.
     async quiz(q, who, o) {
       const T = this.timing(q.t.length + q.o.join('').length + (q.pic ? 15 : 0), Rules.THINK), cut = {}, crowd = who.every(id => this.auto(this.P(id))) && this.awake.length;   // real people looking on get time to read it too
-      for (const id of who) { const p = this.P(id); if (p.fx.half > 0 && q.o.length === 4) { p.fx.half--; cut[id] = this.rng.shuffle([0, 1, 2, 3].filter(i => i !== q.c)).slice(0, 2); } }
+      const ate = o.eat && q.o.length === 4 ? this.rng.shuffle([0, 1, 2, 3].filter(i => i !== q.c)).slice(0, o.eat) : null;
+      for (const id of who) { const p = this.P(id); if (ate) cut[id] = ate.slice(); else if (p.fx.half > 0 && q.o.length === 4) { p.fx.half--; cut[id] = this.rng.shuffle([0, 1, 2, 3].filter(i => i !== q.c)).slice(0, 2); } }
       const c = await this.ask(who, Object.assign({ k: 'quiz', q: { id: q.id, t: q.t, o: q.o, topic: q.topic, sub: q.sub, d: q.d, pic: q.pic || null, big: q.big || 0, by: q.by || null }, cut, rev: null, calm: T.calm }, o), Object.assign({ check: (p, a) => a.i >= 0 && a.i < q.o.length, brain: p => this.botQuiz(p, q, cut[p.id]), think: p => Math.max(this.botTime(p, q), crowd ? T.look * this.rng.range(.85, 1.15) : 0) }, T));
       const out = {}, rev = { a: q.c, pick: {}, ms: {} }; let first = null;
       for (const id of who) { const a = c.ans[id], ok = !!a && a.i === q.c, p = this.P(id); out[id] = { ok, ms: c.at[id] || T.ms }; rev.pick[id] = a ? a.i : -1; rev.ms[id] = Math.round(c.at[id] || 0); p.st.asked++; if (ok) { p.st.right++; p.st.ms += c.at[id]; if (!first || c.at[id] < c.at[first]) first = id; } }
@@ -399,15 +402,31 @@ const Engine = (() => {
       }
       if (S.phase === 'playing') await this.gag();
     }
-    // Tiny the bouncer: two right answers out of three, or you are out on your ear.
-    async gate(p) {
-      const S = this.S; p.tries = (p.tries || 0) + 1; const need = p.tries === 1 ? 2 : 1, of = p.tries === 1 ? 3 : p.tries === 2 ? 2 : 3;
-      this.scene({ k: 'gate', p: p.id, need, of, tries: p.tries }); await this.read(110);
-      const foes = this.foes(p).sort((a, b) => b.pos - a.pos), t = await this.topics(foes[0] || p, { why: 'gate', foe: p.id }), who = this.crew; let ok = 0, bad = 0; const pts = {};
-      for (let i = 0; i < of && ok < need && bad <= of - need; i++) { const q = this.draw1({ t: t.t, s: t.s, d: this.level(clamp(i, 0, 1)) }), r = await this.quiz(q, who, { mode: 'gate', p: p.id, n: i + 1, of, need, tally: { [p.id]: ok }, t: t.t, s: t.s || null }); r[p.id].ok ? ok++ : bad++; for (const id of who) if (id !== p.id && r[id].ok) pts[id] = (pts[id] || 0) + 1; S.scene.tally = { [p.id]: ok }; await this.read(this.said(q)); }
-      if (ok >= need) { p.done = 1 + S.players.filter(q => q.done).length; this.push(); this.fx('home', { p: p.id }); const t2 = S.players.filter(q => q.team === p.team); if (t2.every(q => q.done)) return this.win(p.team); this.scene({ k: 'in', p: p.id }); await this.read(60); }
-      else { this.scene({ k: 'out', p: p.id }); await this.read(60); const to = Math.max(0, p.pos - 5); p.st.back += p.pos - to; const m = { p, from: p.pos, to, ms: Rules.travel('fly', '', 5) }; this.seatings([m]); this.fx('move', { p: p.id, from: m.from, to, how: 'fly', on: m.on }); p.pos = to; this.push(); await this.sleep(m.ms); }
+    /* The end of the road. 2018 Anna grabs whoever gets there and drags them off to her evil lair. Five questions, every single time, about five different things,
+       and all five have to be right. One wrong answer and she throws them five spaces back. Everybody else answers along, for a space each. */
+    async boss(p) {
+      const S = this.S, X = this.X, B = Rules.BOSS, who = this.crew, pts = {}; p.fx.goo = 0; p.tries = (p.tries || 0) + 1; X.visits = (X.visits || 0) + 1; X.rude = X.rude || 0;
+      const again = X.visits > 1 ? 1 : 0, eat = X.visits >= B.hungry ? 2 : 0; this.scene({ k: 'grab', p: p.id, again, say: X.visits }); await this.sleep(B.grab[again]);
+      this.scene({ k: 'lair', p: p.id, of: B.of, tries: p.tries, full: this.full(p), eat, say: X.visits }); await this.read(150);
+      const all = this.bank.topics(S.settings.topics), four = all.filter(t => t.id !== 'true'), T = this.rng.shuffle(four.length ? four : all); let ok = 0, y = true;   // true or false would be far too easy
+      while (y && ok < B.of) {
+        const q = this.draw1({ t: T[ok % T.length].id, d: this.bossLevel(ok, p) }), r = await this.quiz(q, who, { mode: 'boss', p: p.id, n: ok + 1, of: B.of, tally: { [p.id]: ok }, eat, say: ++X.rude }); y = r[p.id].ok; if (y) ok++;
+        for (const id of who) if (id !== p.id && r[id].ok) pts[id] = (pts[id] || 0) + 1; S.scene.tally = { [p.id]: ok }; S.scene.pts = Object.assign({}, pts); await this.read(this.said(q));
+      }
+      if (y) { this.scene({ k: 'beaten', p: p.id }); await this.sleep(B.beaten); return this.home(p, pts); }
+      const to = Math.max(0, p.pos - B.back); p.st.back += p.pos - to; p.st.thrown = (p.st.thrown || 0) + 1; const more = p.st.thrown > 1 ? 1 : 0; this.scene({ k: 'thrown', p: p.id, say: X.rude, again: more }); await this.sleep(B.thrown[more]);
+      const m = { p, from: p.pos, to, ms: Rules.travel('drop') }; this.seatings([m]); this.fx('move', { p: p.id, from: m.from, to, how: 'drop', on: m.on }); p.pos = to; p.fx.goo = 2; this.push(); await this.sleep(m.ms);   // the mustard stays on until the end of their next turn
+      this.fx('say', { p: p.id, goo: X.rude + p.tries }); await this.pass(2300);
       return this.move(Object.keys(pts).map(id => [this.P(id), pts[id]]));
+    }
+    /* How hard each of her questions is. They get harder as you go. But every visit is another few planets eaten, and the fuller she gets the less she can be bothered,
+       so nobody is stuck in front of her for ever. full = how far gone she is. */
+    full(p) { return Math.min(Rules.BOSS.level.length - 1, Math.max(p.tries - 1, (this.X.visits - 1) >> 1)); }
+    bossLevel(i, p) { const d = this.S.settings.diff, l = Rules.BOSS.level[this.full(p)][i]; return clamp(l + (d === 'hard' ? i % 2 : 0), 1, d === 'easy' ? 2 : 3); }
+    // Past her at last. In a team one win is enough for everybody: the others only have to get there.
+    async home(p, pts = {}) {
+      const S = this.S; (S.beat = S.beat || {})[p.team] = 1; p.done = 1 + S.players.filter(q => q.done).length; this.push(); this.fx('home', { p: p.id }); if (S.players.every(q => q.team !== p.team || q.done)) return this.win(p.team);
+      this.scene({ k: 'in', p: p.id }); await this.read(70); return this.move(Object.keys(pts).map(id => [this.P(id), pts[id]]));
     }
     win(team) {
       const S = this.S, sc = {}; S.players.forEach(p => { sc[p.id] = p.team === team ? 1e6 - p.done : p.done ? 1e5 : p.pos; }); const rank = S.players.slice().sort((a, b) => sc[b.id] - sc[a.id]).map(p => p.id);
@@ -443,7 +462,7 @@ const Engine = (() => {
     const list = [
       ['Brainiac', 'Most questions right', p => p.st.right, 1], ['Gassiest', 'Most farts on demand', p => p.st.farts, 1], ['Button Basher', 'Won the most mini-games', p => p.st.minis, 1], ['Toilet Champion', 'Spent the longest on the loo', p => p.st.loo, 1],
       ['Slipperiest', 'Slid back the most spaces', p => p.st.back, 1], ['Biggest Bully', 'Did the most nasty things', p => p.st.hits, 1], ['Power Crazy', 'Used the most powers', p => p.st.cards, 1], ['Food Fighter', 'Won the most duels', p => p.st.duels, 1],
-      ['Fastest Fingers', 'Quickest right answers', p => p.st.right > 2 ? 1e5 / (p.st.ms / p.st.right) : 0, 0], ['Officially Quite Fat', 'Gossiped about the most', p => p.st.gag, 1]
+      ['Fastest Fingers', 'Quickest right answers', p => p.st.right > 2 ? 1e5 / (p.st.ms / p.st.right) : 0, 0], ['Officially Quite Fat', 'Gossiped about the most', p => p.st.gag, 1], ['Anna\'s Punchbag', 'Thrown out of the evil lair', p => p.st.thrown || 0, 1]
     ];
     const out = {}, left = new Set(S.players.map(p => p.id)); for (const [n, t, f, show] of r.shuffle(list).sort((a, b) => 0)) { if (!left.size) break; const c = S.players.map(p => [p, f(p)]).sort((a, b) => b[1] - a[1]); if (c[0][1] > 0 && (c.length < 2 || c[0][1] > c[1][1]) && left.has(c[0][0].id)) { out[c[0][0].id] = { n, t, v: show ? c[0][1] : null }; left.delete(c[0][0].id); } }
     const rest = r.shuffle([['Nice Try', 'Turned up. Ate everything.'], ['Best Belly', 'As voted by the belly'], ['Snack Inspector', 'Tested every surface for crumbs'], ['Gravy Enthusiast', 'Smells faintly of beef'], ['Human Sofa', 'Very comfy to sit on'], ['Chief Muncher', 'Never stopped chewing'], ['Most Breathless', 'Heard from three streets away'], ['Shirt of the Year', 'It fitted once']]); for (const id of left) { const [n, t] = rest.pop() || ['Good Egg', 'Fried, probably']; out[id] = { n, t, v: null }; } return out;

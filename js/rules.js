@@ -87,16 +87,21 @@ const Rules = (() => {
       case 'slip': return { tag: 'Unlucky!', text: `${you('You slide', 'slides')} back ${o.special === 'greasy' ? 3 : 2} spaces.` };
       case 'loo': return { tag: 'Unlucky!', text: `${you('You are', 'is')} stuck on the toilet. ${me ? 'Your' : 'Their'} next roll can only be 1 to 3.` };
       case 'card': return { tag: solo, text: `${you('You get', 'gets')} a power to keep.`, win: 'Play it at the start of your turn, before you roll.' };
-      case 'finish': return { tag: 'The end!', text: 'All the junk food you can eat. But first you have to get past Tiny, the bouncer.', win: 'Get 2 of his 3 questions right and you win.' };
+      case 'finish': return { tag: 'The end!', text: 'All the junk food you can eat. But first 2018 Anna drags you off to her evil lair.', win: 'Five questions. All five right and you win. One wrong and she squirts mustard on you and throws you back 5 spaces.' };
     }
     return { tag: '', text: '' };
   }
   const told = t => t.text.length + (t.win || '').length;   // letters to read
 
+  /* The last fight. of = how many questions, and every one has to be right. back = how far she throws you. level = how hard each question is: every couple of visits she has had moves her down a row.
+     hungry = from this visit on (counting everybody's) she eats two of the wrong answers as well, so that a game always ends.
+     The rest is how long her films last, in milliseconds: dragging you off (the first time in a game, and after that), being beaten, and throwing you out. */
+  const BOSS = { of: 5, back: 5, level: [[1, 1, 2, 2, 3], [1, 1, 2, 2, 2], [1, 1, 1, 2, 2], [1, 1, 1, 1, 2], [1, 1, 1, 1, 1]], hungry: 9, grab: [11500, 6000], beaten: 10900, thrown: [10900, 9800] };
+
   // Spaces from start to finish: minutes wanted and number of players in, board length out.
   // The numbers come from thousands of simulated games (tools/sim.js).
   const LENGTHS = { snack: { name: 'Snack', mins: 20 }, meal: { name: 'Meal', mins: 30 }, feast: { name: 'Feast', mins: 45 } };
-  const BOARD = { 2: [52, 70, 106], 3: [43, 66, 98], 4: [39, 60, 88], 5: [35, 54, 77], 6: [32, 47, 68], 7: [30, 44, 63], 8: [28, 41, 58] };
+  const BOARD = { 2: [35, 56, 93], 3: [30, 51, 84], 4: [28, 46, 72], 5: [25, 42, 65], 6: [24, 36, 59], 7: [24, 34, 54], 8: [24, 32, 50] };
   const boardSize = (players, len) => (BOARD[U.clamp(players, 2, 8)] || BOARD[3])[Math.max(0, ['snack', 'meal', 'feast'].indexOf(len))];
 
   // Small groups get two party events at the end of a round, or they would be home in no time.
@@ -104,7 +109,7 @@ const Rules = (() => {
 
   // How long each kind of travel takes. The host waits exactly this long while screens animate it.
   const STEP = { waddle: 420, bounce: 440, roll: 250, belly: 300 };
-  const travel = (how, move, n) => how === 'walk' ? 350 + n * (STEP[move] || 400) + 550 : how === 'slip' ? 900 + n * 130 : how === 'fly' ? 1250 + Math.min(8, n) * 45 : how === 'lasso' ? 1500 : how === 'swap' ? 1900 : 1200;
+  const travel = (how, move, n) => how === 'walk' ? 350 + n * (STEP[move] || 400) + 550 : how === 'slip' ? 900 + n * 130 : how === 'fly' ? 1250 + Math.min(8, n) * 45 : how === 'lasso' ? 1500 : how === 'swap' ? 1900 : how === 'drop' ? 2100 : 1200;
 
   // How the game gets from one screen to the next. tap = it waits until everybody has tapped. The others go by themselves:
   // read = how long a screen full of words stays, pass = how long a short message stays (1 = a comfortable read).
@@ -118,6 +123,6 @@ const Rules = (() => {
 
   // Somebody already there? Jump up, sit on them for a moment, slide off. This much longer.
   const SIT = 1950;
-  return { MAX_PLAYERS, HAND, PACE, reading, THINK, SLOW, PATIENCE, KINDS, CARDS, podium, prizes, tell, told, NORMAL, LOO, SPACES, WHEEL, SPECIALS, LENGTHS, boardSize, events, travel, STEP, SIT };
+  return { MAX_PLAYERS, HAND, PACE, reading, THINK, SLOW, PATIENCE, KINDS, CARDS, podium, prizes, tell, told, NORMAL, LOO, SPACES, WHEEL, SPECIALS, LENGTHS, boardSize, events, travel, STEP, SIT, BOSS };
 })();
 if (typeof module !== 'undefined') module.exports = Rules;

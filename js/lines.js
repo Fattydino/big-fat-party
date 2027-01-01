@@ -42,12 +42,30 @@ const Lines = (() => {
   // The big sign. The first one is by far the most common.
 // The first one is by far the most common. The rest never come twice in a game.
   const gag = ['{N} is so fat.', '{N} ate the last one.', 'It was {N}.', '{N} needs a bigger shirt.', '{N} is still hungry.', '{N} broke the chair.', '{N} had two breakfasts.', 'Yes, {N} really is that fat.', '{N} smells of gravy.', '{N} blocked the toilet.', '{N} got out of breath sitting down.', '{N} is fatter than yesterday.', '{N} got stuck in the door. Again.', '{N} broke the scales.', '{N} ate the menu.', '{N} has a fridge next to the bed.', '{N} ran for the bus. The bus won.', '{N} ran once. It was to the fridge.', 'That noise was {N}.', 'That smell is {N}.', 'Do not sit next to {N}.', '{N} thinks ketchup is a vegetable.', '{N} is mostly cheese.', '{N} bent down. We all heard a rip.', '{N} jumped. They felt it in France.', '{N} keeps a sausage in there somewhere.', '{N} eats soup with a bucket.', '{N} ordered for a family of six. Alone.', '{N} licked the plate. And your plate.', '{N} is wearing a tent.', '{N} is one burger away from exploding.', '{N} cannot see their own feet.', '{N} gets tired chewing.', '{N} sweats mayonnaise.', '{N} put gravy on cereal.', 'Somebody hide the cake from {N}.', '{N} is so fat the lift said no.', '{N} is so fat the sofa cried.', '{N} is so fat it takes two photos.', '{N} is so fat the belly arrives first.', '{N} is so fat birds land on them.', '{N} is so fat the map had to zoom out.', '{N} is so fat they have their own postcode.', '{N} is so fat their shadow weighs three stone.', '{N} is so fat the beach went home.', '{N} is so fat we had to buy a bigger island.'];
-  const bouncer = ['Not so fast, fatty.', 'Name not on the list.', 'No trainers. No idiots.', 'You again?'];
+  // 2018 Anna. She does not do talking, only shouting. The short names are the names of the recordings in js/anna-voice.js.
+  const anna = {
+    shout: { fault: "DINO! IT'S ALL YOUR FAULT!", coming: "YOU'RE COMING WITH ME!", again: 'YOU AGAIN?!', out: 'GET OUT OF MY LAIR!', rules: 'FIVE QUESTIONS! ALL FIVE RIGHT!' },
+    love: { rosie: 'I LOVE ROSIE!', libby: 'I LOVE LIBBY!', friends: 'FRIENDS OVER FAMILY, ANY DAY!' },
+    rude: {
+      chip: 'YOU SMELL LIKE A WET CHIP!', sandwich: "I'VE SEEN SMARTER SANDWICHES!", shirt: 'YOUR SHIRT IS CRYING FOR HELP!', button: 'EVEN YOUR BELLY BUTTON IS EMBARRASSED!', teapot: "YOU'RE AS USEFUL AS A CHOCOLATE TEAPOT!", penguin: 'YOU WADDLE LIKE A CONFUSED PENGUIN!', seagull: 'WHO DRESSED YOU? A SEAGULL?',
+      bench: 'I BENCH PRESS PEOPLE LIKE YOU FOR FUN!', birthday: "YOU'RE NOT INVITED TO MY BIRTHDAY!", lift: 'I LIFT BIGGER THINGS THAN YOU BEFORE BREAKFAST!', gravy: "YOU'VE GOT GRAVY FOR BRAINS!", knew: 'ROSIE WOULD HAVE KNOWN THAT!', clever: 'LIBBY IS TEN TIMES CLEVERER THAN YOU!', planet: "I'VE EATEN PLANETS WITH MORE PERSONALITY!", bin: 'YOU LOOK LIKE A BIN BAG FULL OF CUSTARD!', toe: 'MY LITTLE TOE COULD BEAT YOU UP!'
+    },
+    yum: { mmm: 'I LOVE MUSTARD!', chicken: 'TASTES LIKE CHICKEN!', crunchy: 'MMM. CRUNCHY!', next: "YOU'RE NEXT!", rings: 'THE MIDDLE IS THE BEST BIT!' },
+    // She puts it on everything. First there is always a bit of water, and then it makes a noise. ask, pong, phew and after are what you have to say about that.
+    mustard: {
+      all: 'I PUT MUSTARD ON EVERYTHING!', water: 'WHY IS IT ALWAYS WATER FIRST?!', was: 'THAT WAS THE MUSTARD!', more: 'THIS NEEDS MORE MUSTARD!', need: 'YOU KNOW WHAT YOU NEED? MUSTARD!',
+      ask: ['Was that you?!', 'Did you just...?', 'Excuse you!', 'Oh, that is disgusting!'], pong: ['That was the mustard, right?', 'Please say that was the bottle.', 'I felt that from here.', 'My eyes are watering!', 'Better out than in!'],
+      phew: ['Phew. Only water!', "Oh. It's just water!", 'Is it raining?', "That's not so bad!"], after: ["I don't even like mustard!", "It's in my ears!", 'I smell like a hot dog.', 'That bottle farted on me!', 'Has anybody got a wet wipe?', 'It went up my nose!']
+    },
+    cross: { lucky: 'LUCKY GUESS!', how: 'HOW DID YOU KNOW THAT?!', cheat: "YOU'RE CHEATING! I KNOW IT!", stop: 'STOP GETTING THEM RIGHT!', no: 'NOOOO!', haha: 'HA HA HA HA! WRONG!', still: "IT'S STILL... YOUR FAULT..." },
+    // What you say back. Very quietly.
+    back: ["I'm not even Dino!", "Who's Rosie?", "Who's Libby?", 'I only came for the burger!', "Please don't eat me!", 'Is there a toilet in here?', 'Can I go home now?', 'That was my favourite planet!'], dino: ['It was NOT!', 'What did I do?!', 'How is it MY fault?', 'I was asleep in 2018!', "Who's been talking?", "Please don't eat me!"]
+  };
   const tips = ['Warming up the deep fryer', 'Loosening the belts', 'Buttering the board', 'Hiding the vegetables', 'Widening the doors', 'Counting the chins', 'Stretching the shirts', 'Defrosting the nuggets', 'Greasing the dice'];
   const names = ['Dave', 'Sue', 'Barry', 'Linda', 'Gaz', 'Tina', 'Trev', 'Pam'];
   // How hard are they? The label under the slider.
   const level = n => n <= 10 ? 'Asleep in a pie' : n <= 20 ? 'Easy' : n <= 35 ? 'Gentle' : n <= 50 ? 'Fair fight' : n <= 69 ? 'Tricky' : n <= 80 ? 'Hard' : n <= 90 ? 'Very hard' : n <= 98 ? 'Brutal' : 'Impossible';
   const say = (pool, r = U.rand) => r.pick(pool);
-  return { idle, loo, quiz, first, last, xmas, puffed, sits, under, squash, alive, duets, gag, bouncer, tips, names, level, say };
+  return { idle, loo, quiz, first, last, xmas, puffed, sits, under, squash, alive, duets, gag, anna, tips, names, level, say };
 })();
 if (typeof module !== 'undefined') module.exports = Lines;

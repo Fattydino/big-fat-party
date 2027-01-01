@@ -144,10 +144,24 @@
   T.ragtime = { bpm: 170, div: 2, per: 8, bass: 'polka', comp: 'banjo', leads: ['clar', 'kazoo', 'trumpet', 'trombone'],
     ch: 'C C C C F F C C G7 F C G7', swing: .2, mel: [{ i: 'clar', n: `c5 - d#5 e5 - c5 g4 - | a4 - c5 a4 - g4 - - | c5 - d#5 e5 - c5 g4 - | a#4 - a4 - g4 - - - | a4 - g#4 a4 - c5 f5 - | d#5 - d5 - c5 - a4 - | c5 - d#5 e5 - c5 g4 - | a4 a#4 b4 c5 - - . . | d5 - f5 d5 - b4 g4 - | c5 - a4 f4 - a4 c5 - | e5 - d#5 e5 - c5 g4 - | b4 - d5 - g5 - . .` }], dr: { k: 'x.x.x.x.', s: '.x.x.x.x|.x.x.xxx', y: 'x.......|........|........|........', f: '........|........|........|.....x..' } };
 
-  // ---- the bouncer, the end ---------------------------------------------------------------
-  // Fifth Symphony (Beethoven, 1808)
-  T.bouncer = { bpm: 108, div: 2, per: 8, bass: 'drone', bi: 'tuba', comp: 0, leads: ['trombone', 'tuba', 'choir'], tr: [-1, 0],
-    ch: 'Cm Cm G7 G7 Cm Cm G7 G7 Cm Fm G7 Cm', mel: [{ i: 'trombone', v: 1.2, also: 'tuba', ao: -12, n: `. g3 g3 g3 d#3 - - - | - - - - . . . . | . f3 f3 f3 d3 - - - | - - - - . . . . | . g3 g3 g3 d#3 g#3 g#3 g#3 | g3 d#4 d#4 d#4 c4 - - - | . g3 g3 g3 d3 g#3 g#3 g#3 | g3 f4 f4 f4 d4 - - - | . g4 g4 f4 d#4 - . . | . g4 g4 f4 d#4 - . . | . g4 g4 f4 d#4 c4 g4 - | c4 - - - . . . .` }], dr: { t: 'x...x...|x...x.xx', r: '..x...x.' } };
+  // ---- 2018 Anna ----------------------------------------------------------------------------
+  // The sky goes dark: Toccata in D minor (Bach, about 1704). It plays while she grabs somebody.
+  T.toccata = { bpm: 76, div: 8, per: 16, bass: 'none', comp: 0, tr: [0], ch: 'Dm Dm Dm Dm Dm Dm',
+    mel: [{ i: 'organ', also: 'organ', ao: -12, av: .9, v: 1.25, n: `a5 g5 a5 - - - - - . . g5 f5 e5 d5 c#5 - | d5 - - - - - - . . . . . . . . . | . . c#4 - - - - - - - - - - - - - | c#4 - - - - - - - - - - - - - . . | a3 g3 a3 - - - - - . . g3 f3 e3 d3 c#3 - | d3 - - - - - - - - . . . . . . .` },
+      { i: 'organ', v: 1.1, n: `. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | d2 - - - - - - - - - - - - - - - | d2 - - - - - - - - - - - - - . . | . . . . . . . . . . . . . . . . | d2 - - - - - - - - . . . . . . .` },
+      { i: 'organ', n: `. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . e4 - - - - - - - - - - - | e4 - - - - - - - - - - - - - . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . .` },
+      { i: 'organ', n: `. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . g4 - - - - - - - - - | g4 - - - - - - - - - - - - - . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . .` },
+      { i: 'choir', v: 1.1, n: `. . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . . | . . . . . . . . a#4 - - - - - - - | a#4 - - - - - - - - - - - - - . . | . . . . . . . . . . . . . . . . | . . . . . . . . . . . . . . . .` }],
+    dr: { t: 'x...............|X...........x.x.|x.xxxxxxxxxxxxxx|xxxxxxxxxxxxxXX.|x...............|X.......x...x...', y: 'x...............|................|................|................|................|................' } };
+
+  // The fight: Mars, the Bringer of War (Holst, 1914). Five beats in a bar, because she cannot be bothered with four.
+  { const M = (n, l = 1) => Array.from({ length: l }, () => `${n} . ${n} . ${n} . ${n} - . . . . ${n} - . . . . ${n} - . ${n} - . ${n} - . . . .`).join(' | '), beat = 'x.x.x.X.....x.....x..x..x.....', soft = beat.replace(/x/gi, 'o'), none = '.'.repeat(30);
+    T.mars = { bpm: 166, div: 6, per: 30, bars: 16, bass: 'none', comp: 0, tr: [-1, 0], leads: ['trombone', 'organ', 'choir'], ch: 'Gm',
+      mel: [{ i: 'trombone', also: 'tuba', ao: -12, av: 1.1, v: 1.35, n: `g3 - - - - | d4 - - - - | c#4 - - - - | c#4 - - - . | g3 - - - - | d4 - - - - | d#4 - - d4 - | c#4 - - - . | g3 - - d4 - | c#4 - - - - | a3 - - e4 - | d#4 - - - - | b3 - - f#4 - | f4 - - - - | f4 - - e4 - | d#4 d4 c#4 c4 .` },
+        { i: 'pizz', also: 'tuba', ao: 0, av: .8, v: 1.1, n: `${M('g2', 8)} | ${M('g2', 2)} | ${M('a2', 2)} | ${M('b2', 2)} | ${M('g2')} | ${M('g2')}` },
+        { i: 'trumpet', v: 1, n: `${Array(8).fill('. . . . .').join(' | ')} | a#3 - - g4 - | g4 - - - - | c4 - - a4 - | a4 - - - - | d4 - - b4 - | b4 - - - - | b4 - - a#4 - | a4 g#4 g4 f#4 .` },
+        { i: 'choir', v: .9, n: `. . . . . | . . . . . | . . . . . | . . . . . | g4 - - - - | a#4 - - - - | a4 - - - - | g4 - - - . | . . . . . | e4 - - - - | . . . . . | f#4 - - - - | . . . . . | g#4 - - - - | g#4 - - - - | . . . . .` }],
+      dr: { t: `${beat}|${beat}`, s: [none, none, none, none, soft, soft, soft, soft, beat, beat, beat, beat, beat, beat, beat, 'x.x.x.x.x.x.x.x.x.xxxxxxxxxxxx'].join('|'), y: ['x' + none.slice(1), ...Array(7).fill(none), 'x' + none.slice(1), ...Array(7).fill(none)].join('|'), F: [...Array(15).fill(none), '........................x.....'].join('|') } }; }
 
   // Ode to Joy (Beethoven, 1824) with everybody on the tables
   T.victory = { bpm: 140, div: 2, per: 8, bass: 'polka', comp: 'acc', leads: ['trumpet', 'kazoo', 'la'], tr: [-2, 0, 2],
@@ -159,7 +173,7 @@
   T.lose = { bpm: 66, div: 4, per: 16, bass: 'drone', bi: 'tuba', comp: 0, leads: ['wah', 'tuba', 'bassoon'], ch: 'Am F Am F', mel: [{ i: 'wah', n: `a3 - - - a3 - - - a3 - - a3 - - a3 - | c4 - - b3 b3 - - a3 a3 - - g#3 a3 - - - | a3 - - - a3 - - - a3 - - a3 - - a3 - | c4 - - b3 b3 - - a3 a3 - - g#3 a3 - - -` }], dr: { t: 'x...x...x...x...' } };
 
   // Even out the loudness (measured with tools/tunes.js).
-  const LOUD = { lobby: .94, polka: .88, cucaracha: 1.05, funk: .94, disco: .93, space: .83, entertainer: 1.05, think: 1.05, elise: 1.08, duel: .83, cancan: .84, turca: .93, bee: .84, king: .8, sumo: .74, gallop: .9, weasel: .93, ragtime: .8, bouncer: .74, victory: .86, lose: .8 };
+  const LOUD = { lobby: .94, polka: .88, cucaracha: 1.05, funk: .94, disco: .93, space: .83, entertainer: 1.05, think: 1.05, elise: 1.08, duel: .83, cancan: .84, turca: .93, bee: .84, king: .8, sumo: .74, gallop: .9, weasel: .93, ragtime: .8, toccata: .74, mars: .59, victory: .86, lose: .8 };
   for (const k in LOUD) T[k].vol = LOUD[k];
 
   // Which tunes suit which moment.

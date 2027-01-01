@@ -1,6 +1,7 @@
 // Plays whole games by itself, quickly, and complains about anything that looks wrong.
 // ENGINE=safari plays in WebKit instead of Chromium.
 // usage: node tools/soak.js <tag> <w> <h> <touch 0|1> <speed> '<settings json>' [foes] [minutes]
+//        NEAR=6 = start with everybody about six spaces from the end, to see a lot of 2018 Anna. SAY=1 = say what is going on now and then.
 const SAFARI = process.env.ENGINE === 'safari', path = require('path'), { open } = require(SAFARI ? './safari.js' : './play.js'), { fast, robot } = require('./robot.js');
 const [, , tag = 's', w = 390, h = 844, touch = 1, K = 5, set = '{}', foes = 2, mins = 8] = process.argv;
 
@@ -15,13 +16,13 @@ const [, , tag = 's', w = 390, h = 844, touch = 1, K = 5, set = '{}', foes = 2, 
   await g.ev(() => document.querySelector('[data-do=solo]').click());
   await g.until(() => UI.view === 'lobby'); await g.wait(300);
   await g.ev(() => document.querySelector('[data-do=start]').click());
-  await g.until(() => UI.view === 'play');
+  await g.until(() => UI.view === 'play'); if (process.env.NEAR) await g.ev(n => { const E = UI.room.E; E.S.players.forEach((p, i) => { p.pos = Math.max(0, E.S.board.n - n - i); }); E.push(); }, +process.env.NEAR);
 
   let r; const end = Date.now() + mins * 6e4;
   for (;;) {
     await g.wait(2000);
     r = await g.ev(() => ({ k: Play.scene && Play.scene.k, now: Play.S && Play.S.now, round: Play.S && Play.S.round, stuck: ROBOT.stuck, over: Play.S && Play.S.over }));
-    if (r.k === 'over' || r.stuck || Date.now() > end) break;
+    if (process.env.SAY) console.log(Math.round((Date.now() - t0) / 1000) + ' s', r.k, 'round ' + r.round, 'at ' + Math.round((r.now || 0) / 1000)); if (r.k === 'over' || r.stuck || Date.now() > end) break;
   }
   await g.wait(1500); const errs = SAFARI ? await g.errors() : g.errors; if (SAFARI && errs.length) console.log('errors', [...new Set(errs)].slice(0, 6).join('\n'));
   const R = await g.ev(() => { const { log, bad, clicks, seen, min, stuck, bodies } = ROBOT; return { log, bad, clicks, seen, min, stuck, bodies }; });

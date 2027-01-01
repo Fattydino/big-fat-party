@@ -23,14 +23,16 @@ const Stage = (() => {
   // Phones that struggle get a slightly softer picture instead of a jerky one.
   function watch(ms) { if (document.hidden || api.fixed) return; slow = lerp(slow, ms, .04); if (++frames > 90 && slow > 30 && quality > 0) { frames = 0; slow = 16; setQuality(quality - 1); } }
 
-  function loop(t) { raf = requestAnimationFrame(loop); const ms = t - last; last = t; if (!running) return; watch(ms); frame(clamp(ms / 1000, .001, .06)); }
-  function frame(dt) {
-    T += dt; for (const f of tick) if (f(dt) === false) tick.delete(f);
-    for (const a of actors.values()) a.update(dt); if (set && set.tick) set.tick(dt); FX.tick(dt); camera(dt); hook('frame', dt); if (!api.blind) r.render(scene, cam);
+  function loop(t) { raf = requestAnimationFrame(loop); const ms = t - last; last = t; if (!running) return; watch(ms);
+    // A machine that can only draw a few pictures a second still has to keep up with everybody else: several small steps, then one picture.
+    const s = clamp(ms / 1000, .001, .36), n = Math.ceil(s / .06); for (let i = 1; i < n; i++) onward(s / n); frame(s / n, s);
   }
+  function onward(dt) { T += dt; for (const f of tick) if (f(dt) === false) tick.delete(f); for (const a of actors.values()) a.update(dt); if (set && set.tick) set.tick(dt); FX.tick(dt); camera(dt); }
+  function frame(dt, all = dt) { onward(dt); hook('frame', all); if (api.blind) scene.updateMatrixWorld(); else r.render(scene, cam); }
 
   // ---- camera ----------------------------------------------------------------------
   // The part of the screen not covered by panels; the picture is centred in it.
+  const room = () => ({ x: want.l, y: want.t, w: Math.max(60, W - want.l - want.r), h: Math.max(60, H - want.t - want.b) });   // where it will be once everything has finished sliding
   const free = () => ({ x: inset.l, y: inset.t, w: Math.max(60, W - inset.l - inset.r), h: Math.max(60, H - inset.t - inset.b) });
   const narrow = () => { const f = free(); return clamp((1.25 - f.w / f.h) / .75); };
   function camera(dt) {
@@ -104,10 +106,10 @@ const Stage = (() => {
   }
   function setTraps(l) { if (!sets.board) return; const m = sets.board.traps, seen = new Set(); for (const t of l) { seen.add(t.at); if (!m.has(t.at)) { const x = new THREE.Mesh(Food.get('bananaSkin'), Look.mats.food), p = L.pts[t.at]; x.position.set(p[0] + .35, p[1] + .22, p[2] + .55); x.scale.setScalar(.75); x.castShadow = true; world.group.add(x); m.set(t.at, x); } } for (const [k, x] of m) if (!seen.has(k)) { world.group.remove(x); m.delete(k); } }
   // Everyone to where the host says they are (after joining late or missing something).
-  function sync(ps) { let ch = false; for (const p of ps) { const a = actors.get(p.id); if (!a) continue; const home = !!p.done; if (a.home !== home) { a.home = home; ch = true; } if (a.at !== p.pos && !a.job && !(a.hold > T)) { a.at = p.pos; a.coming = 0; ch = true; if (name === 'board') { const s = spot(a); a.put(s.p, 0, s.s); } } } if (ch && name === 'board') seats(); }
+  function sync(ps) { let ch = false; for (const p of ps) { const a = actors.get(p.id); if (!a) continue; a.person.mustard(p.fx && p.fx.goo ? 1 : 0); const home = !!p.done; if (a.home !== home) { a.home = home; ch = true; } if (a.at !== p.pos && !a.job && !(a.hold > T)) { a.at = p.pos; a.coming = 0; ch = true; if (name === 'board') { const s = spot(a); a.put(s.p, 0, s.s); } } } if (ch && name === 'board') seats(); }
 
   // Back from another tab: stop whatever was half done and put everyone where they belong.
-  function settle(ps) { if (!/^(board|quiz|lobby|feast)$/.test(name)) return; clearDice(); for (const a of actors.values()) { a.job = null; a.hold = a.hit = a.coming = 0; a.calm(); const p = ps && ps.find(x => x.id === a.id); if (p) { a.at = p.pos; a.home = !!p.done; } } if (gagT) gagT.t = 99; cutNext = true; seats(true); }
+  function settle(ps) { if (!/^(board|quiz|lobby|feast|lair)$/.test(name)) return; clearDice(); for (const a of actors.values()) { a.job = null; a.hold = a.hit = a.coming = 0; a.calm(); const p = ps && ps.find(x => x.id === a.id); if (p) { a.at = p.pos; a.home = !!p.done; } } if (gagT) gagT.t = 99; cutNext = true; seats(true); }
 
   // ---- getting about ----------------------------------------------------------------------------------
   const yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
@@ -177,6 +179,13 @@ const Stage = (() => {
         t += dt; const u = clamp(t / fly), q = P.pose, x = on && u > .6 ? seat(a, on) : null; if (u > .6) near(dt); a.pos.lerpVectors(start, goal, u); a.ground = a.pos.y; a.pos.y += sin(u * PI) * hgt + (x ? seatH(a, x, 0) * clamp(u * 2.5 - 1.5) : 0); q.rollX = (back ? -1 : 1) * TAU * Math.max(1, Math.round(n / 3)) * ease.inOut(u); q.tuck = clamp(sin(u * PI) * 3); if (Math.random() < dt * 26 && u < .8) FX.fart(a.pos.x, a.pos.y + .4, a.pos.z, 1);
         if (u >= 1 && !a.hit) { if (x) { hook('sfx', 'splat', a); pile(a, x, { ev, drop: 1, secs: total - t - .04 }); return; } a.hit = 1; shake = Math.max(shake, .5); FX.dust(goal.x, goal.y + .1, goal.z, 14); hook('sfx', 'splat', a); P.bump(2.2); }
         if (t >= secs) { a.hit = 0; finish(); P.setMood(back ? 'dizzy' : 'happy', back ? 2.2 : 1.3); return true; }
+      };
+    } else if (how === 'drop') {   // thrown out of the lair: nothing, then a speck in the sky, then a very long scream, then splat
+      const fall = secs - .6, TOP = 30; goal.copy(on ? mid : end.p); P.setMood('shock', secs); hook('sfx', 'falling', a); a.pos.set(goal.x, goal.y + TOP, goal.z); a.ground = goal.y; a.s = .8;
+      a.job = dt => {
+        t += dt; const u = clamp(t / fall), q = P.pose, x = on && u > .5 ? seat(a, on) : null; if (u > .5 && u < 1) near(dt); a.pos.set(goal.x, goal.y + TOP * (1 - u * u) + (x ? seatH(a, x, 0) * clamp(u * 3 - 2) : 0), goal.z); a.ground = goal.y; q.tuck = .55 * (1 - clamp(t - fall) * 4); q.rollX = u < 1 ? TAU * 2 * (u - 1) : 0; q.twist = u < 1 ? sin(t * 13) * .3 : 0; if (a.hit) q.squash = .55 * clamp(1 - (t - fall) * 2.4);
+        if (u >= 1 && !a.hit) { if (x) { hook('sfx', 'splat', a); pile(a, x, { ev, drop: 1, secs: total - t - .04 }); return; } a.hit = 1; shake = Math.max(shake, .8); FX.dust(goal.x, goal.y + .1, goal.z + .4, 22); FX.fart(goal.x, goal.y + .3, goal.z + .5, 7); hook('sfx', 'splat', a); hook('sfx', 'thud', a); P.bump(2.6); }
+        if (t >= secs) { a.hit = 0; finish(); P.setMood('dizzy', 2.4); return true; }
       };
     } else if (how === 'lasso') {
       const other = list().find(x => x !== a && x.at >= ev.to && x.at - ev.to < 2) || null, rope = sausages(); hook('sfx', 'lasso', a); const pull = () => (other ? other.pos : goal);
@@ -263,6 +272,8 @@ const Stage = (() => {
       fart(x, y, z, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = R(.4, 2.2); puffs.add({ x: x + R(-.2, .2), y: y + R(-.1, .3), z: z + R(-.2, .2), vx: cos(a) * v, vy: R(.2, 1.4), vz: sin(a) * v, drag: 2.2, s: R(.25, .62), life: R(.7, 1.5), grow: 1, color: pick(['#b8e34a', '#9ccf2f', '#d3ee7a', '#8abf2a']) }); } },
       dust(x, y, z, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = R(.5, 2.4); puffs.add({ x, y, z, vx: cos(a) * v, vy: R(.3, 1.3), vz: sin(a) * v, drag: 3, s: R(.14, .34), life: R(.4, .85), grow: 1, color: pick(['#fff6e2', '#ffe9c4', '#ffffff']) }); } },
       breath(x, y, z, k = 1) { puffs.add({ x, y, z, vx: R(-.15, .15) * k, vy: R(.1, .35), vz: R(.9, 1.5) * k, drag: 1.6, s: R(.12, .2) * k, life: .8, grow: 1, color: '#ffffff' }); },
+      splash(x, y, z, n, k = 1, cols = ['#8fd8ff', '#ffffff', '#c4ecff', '#5fb8ff']) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = R(1, 5) * k; puffs.add({ x: x + cos(a) * R(0, 2) * k, y, z: z + sin(a) * R(0, 2) * k, vx: cos(a) * v, vy: R(5, 13) * k, vz: sin(a) * v, g: 15 * k, s: R(.1, .42) * k, life: R(.8, 1.5), color: pick(cols) }); } },
+      steam(x, y, z, vx, k = 1) { puffs.add({ x, y, z, vx: vx * R(.7, 1.2), vy: R(.2, 1.2) * k, vz: R(-.3, .6) * k, drag: 1.9, s: R(.3, .62) * k, life: R(.5, .95), grow: 1, color: pick(['#ffffff', '#ffe4ee']) }); },
       sweat(x, y, z, n, spit) { for (let i = 0; i < n; i++) { const a = spit ? R(-.9, .9) : Math.random() * TAU, v = R(.7, 2); puffs.add({ x, y, z, vx: spit ? sin(a) * v : cos(a) * v, vy: spit ? R(-.2, 1) : R(1.4, 3), vz: spit ? R(1, 2.6) : sin(a) * v * .6 + .5, g: 8, s: R(.035, .075), life: R(.4, .7), color: pick(['#8fd8ff', '#c4ecff', '#ffffff']) }); } },
       cream(x, y, z, n) { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = R(1, 3.6); puffs.add({ x, y, z, vx: cos(a) * v, vy: sin(a) * v + 1, vz: R(.5, 2), g: 9, s: R(.05, .16), life: R(.5, 1), color: pick(['#fffdf2', '#ffffff', '#ffd0e2']) }); } },
       crumbs(x, y, z, n) { for (let i = 0; i < n; i++) bits.add({ x, y, z, vx: R(-1.6, 1.6), vy: R(.6, 2.6), vz: R(.2, 1.6), g: 9, spin: 9, s: R(.05, .11), life: R(.5, .9), color: pick(['#e0a050', '#c98a3a', '#f7c97a', '#7bd04a', '#e0301e']) }); },
@@ -362,6 +373,15 @@ const Stage = (() => {
     });
     G.end = () => { gagT = null; back(); Object.assign(want, old); look(save, true); hook('gag', 0); };
   }
+  // Send something to the graphics card before anybody needs to see it: the first picture of a new thing is always the slow one.
+  function prime(g) { try { r.compile(g, cam, scene); if (r.initTexture) g.traverse(m => { const t = m.material && m.material.map; if (t) r.initTexture(t); }); } catch (e) { /* then it will be a bit slow the first time */ } }
+  /* A film that is made somewhere else (in the lair). cam(t) points the camera, step(t, dt) plays it until it says false, and put() tidies up afterwards.
+     who = the one person we should hear breathing. */
+  function film(who, kind, cam, step, put) {
+    if (gagT) gagT.end(); const save = mode, old = Object.assign({}, want), G = gagT = { t: 0, who: actors.get(who) || null }; hook('gag', 1, kind); api.insets({}); look(() => cam(G.t), true);
+    tick.add(dt => { if (gagT !== G) return false; G.t += dt; if (step(G.t, dt) === false) { G.end(); return false; } });
+    G.end = () => { if (gagT !== G) return; gagT = null; put(); Object.assign(want, old); look(save, true); hook('gag', 0, kind); }; return G;
+  }
   function signMesh(text) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 720; const g = c.getContext('2d'); g.fillStyle = '#fffaf0'; g.fillRect(0, 0, 1024, 720); g.lineWidth = 26; g.strokeStyle = '#2b1420'; g.strokeRect(13, 13, 998, 694); g.fillStyle = '#2b1420'; g.textAlign = 'center'; g.textBaseline = 'middle'; const font = s => `${s}px 'Titan One','Arial Black',sans-serif`; let size = 190, lines;
     for (; size > 50; size -= 8) { g.font = font(size); lines = ['']; for (const w of text.split(' ')) { const l = lines[lines.length - 1], t = l ? l + ' ' + w : w; if (g.measureText(t).width > 880 && l) lines.push(w); else lines[lines.length - 1] = t; } if (lines.length * size * 1.12 < 600 && lines.every(l => g.measureText(l).width <= 900)) break; }
@@ -373,7 +393,7 @@ const Stage = (() => {
   function headAt(id, up = .5) { const a = actors.get(id); if (!a || !a.root.visible) return null; const h = a.head(tmp2.clone()); h.y += up * a.s; return screen(h); }
 
   const api = {
-    init, show, cast, board, sync, setTraps, settle, play, move, look, cams, fit, view, seats, frame, resize, setQuality, screen, headAt, feed, pie, toss, poof, dieFor, rollDice, popDice, clearDice, gag, endGag: () => { if (gagT && gagT.end) gagT.end(); }, emote, makers, sunAt, light, narrow, free, FX, tick, spot,
+    init, show, cast, board, room, sync, setTraps, settle, play, move, look, cams, fit, view, seats, frame, resize, setQuality, screen, headAt, feed, pie, toss, poof, dieFor, rollDice, popDice, clearDice, gag, film, cut: () => { cutNext = true; }, prime, endGag: () => { if (gagT && gagT.end) gagT.end(); }, emote, makers, sunAt, light, narrow, free, FX, tick, spot,
     insets(o) { Object.assign(want, { t: 0, r: 0, b: 0, l: 0 }, o); }, actor: id => actors.get(id), actors: list, shake(v) { shake = Math.max(shake, v); }, mood(id, m, s) { const a = actors.get(id); if (a) a.person.setMood(m, s); },
     set hook(f) { hook = f; }, get hook() { return hook; }, get name() { return name; }, get set() { return set; }, get world() { return world; }, get L() { return L; }, get scene() { return scene; }, get cam() { return cam; }, get size() { return { W, H }; }, get gagging() { return !!gagT; }, get lens() { return !!(gagT && gagT.near); }, gagTime: () => gagT ? gagT.t : -1, get podium() { return gagT && gagT.who; }, eye, dicing: id => !!dice.length && dice.who && dice.who.id === id, get quality() { return quality; }, get time() { return T; },
     run(v) { running = v; last = performance.now(); }, set me(id) { me = id; }, get me() { return me; }, fixed: false, get renderer() { return r; }

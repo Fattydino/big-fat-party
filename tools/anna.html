@@ -1,0 +1,14 @@
+<!DOCTYPE html><meta charset="utf-8"><title>2018 Anna</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#2a1040}canvas{display:block;width:100%;height:100%}
+@font-face{font-family:Chango;src:url(../vendor/chango.woff2)}@font-face{font-family:'Titan One';src:url(../vendor/titan.woff2)}</style>
+<body><canvas id="c"></canvas>
+<script src="../vendor/three.min.js"></script><script src="../js/util.js"></script><script src="../js/rules.js"></script><script src="../js/gfx/geo.js"></script><script src="../js/gfx/look.js"></script><script src="../js/gfx/anna.js"></script>
+<script>
+// Just her, in a plain room, to look at from any side.
+window.boot=async()=>{await document.fonts.load("20px Chango");const c=document.getElementById('c'),r=window.R=new THREE.WebGLRenderer({canvas:c,antialias:true});r.setPixelRatio(1);r.setSize(innerWidth,innerHeight,false);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.setClearColor('#2a1040');
+const s=window.S=new THREE.Scene();s.environment=Look.env(r);s.environmentIntensity=.5;const l=Look.lights(s,{sky:'#cfc4ff',ground:'#ff6fb0',hemi:1,sun:'#fff1e0',power:2.1});l.sun.castShadow=true;l.sun.shadow.mapSize.set(2048,2048);const k=l.sun.shadow.camera;k.left=k.bottom=-11;k.right=k.top=11;k.far=60;l.sun.shadow.bias=-.0006;l.sun.shadow.normalBias=.03;l.sun.position.set(-7,16,14);l.sun.target.position.set(0,4,0);
+const t=performance.now(),A=window.A=Anna.get();window.took=Math.round(performance.now()-t);s.add(A.root);window.cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,.1,200);let n=0;A.root.traverse(m=>{if(m.isMesh)n+=m.geometry.index.count/3});return [took,Math.round(n)]};
+window.adv=(secs,dt=1/40)=>{for(let t=0;t<secs;t+=dt)A.update(dt)};
+window.view=(x,y,z,lx=0,ly=4,lz=0,f=30)=>{cam.fov=f;cam.position.set(x,y,z);cam.lookAt(lx,ly,lz);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.render(S,cam)};
+// poses: where each wrist goes (left and right of the picture), what the hand does, and which way the elbow points
+window.arms=(a,b,ph=['fist','fist'],pole)=>{[a,b].forEach((p,i)=>{const s=i?-1:1,m=A.arms[i];if(p){m.to.set(s*p[0],p[1],p[2]);m.at.copy(m.to)}m.pose=ph[i];if(pole)m.pole.set(s*pole[0],pole[1],pole[2])})};
+</script>
