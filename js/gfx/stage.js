@@ -28,7 +28,7 @@ const Stage = (() => {
     const s = clamp(ms / 1000, .001, .36), n = Math.ceil(s / .06); for (let i = 1; i < n; i++) onward(s / n); frame(s / n, s);
   }
   function onward(dt) { T += dt; for (const f of tick) if (f(dt) === false) tick.delete(f); for (const a of actors.values()) a.update(dt); if (set && set.tick) set.tick(dt); FX.tick(dt); camera(dt); }
-  function frame(dt, all = dt) { onward(dt); hook('frame', all); if (api.blind) scene.updateMatrixWorld(); else r.render(scene, cam); }
+  function frame(dt, all = dt) { onward(dt); hook('frame', all); if (api.blind) return scene.updateMatrixWorld(); if (api.before) api.before(r, scene, cam); r.render(scene, cam); }
 
   // ---- camera ----------------------------------------------------------------------
   // The part of the screen not covered by panels; the picture is centred in it.
@@ -396,7 +396,7 @@ const Stage = (() => {
     init, show, cast, board, room, sync, setTraps, settle, play, move, look, cams, fit, view, seats, frame, resize, setQuality, screen, headAt, feed, pie, toss, poof, dieFor, rollDice, popDice, clearDice, gag, film, cut: () => { cutNext = true; }, prime, endGag: () => { if (gagT && gagT.end) gagT.end(); }, emote, makers, sunAt, light, narrow, free, FX, tick, spot,
     insets(o) { Object.assign(want, { t: 0, r: 0, b: 0, l: 0 }, o); }, actor: id => actors.get(id), actors: list, shake(v) { shake = Math.max(shake, v); }, mood(id, m, s) { const a = actors.get(id); if (a) a.person.setMood(m, s); },
     set hook(f) { hook = f; }, get hook() { return hook; }, get name() { return name; }, get set() { return set; }, get world() { return world; }, get L() { return L; }, get scene() { return scene; }, get cam() { return cam; }, get size() { return { W, H }; }, get gagging() { return !!gagT; }, get lens() { return !!(gagT && gagT.near); }, gagTime: () => gagT ? gagT.t : -1, get podium() { return gagT && gagT.who; }, eye, dicing: id => !!dice.length && dice.who && dice.who.id === id, get quality() { return quality; }, get time() { return T; },
-    run(v) { running = v; last = performance.now(); }, set me(id) { me = id; }, get me() { return me; }, fixed: false, get renderer() { return r; }
+    run(v) { running = v; last = performance.now(); }, set me(id) { me = id; }, get me() { return me; }, fixed: false, before: null, get renderer() { return r; }
   };
   return api;
 })();

@@ -169,6 +169,9 @@ const Sound = (() => {
       const o = arr(1.72); [[0, .07, 250], [.1, .06, 300], [.19, .09, 210]].forEach(([t, d, h], i) => { mixIn(o, fart(d, [[0, h], [d, h * .7]], .9), t, .38 + i * .14); mixIn(o, noiseHit(d, 2400, 1500, 1500, 30), t, .16); });
       const m = fart(1.2, f, .6); mixIn(m, fart(1.1, f.map(([t, h]) => [t * .92, h * 2.02]), .4, .35), .03, .3); let p = 0; for (let i = 0; i < m.length; i++) { const u = i / m.length; p += (21 - 13 * u) / SR; m[i] *= .3 + .7 * Math.pow(.5 + .5 * Math.cos(TAU * p), .55); } mixIn(o, m, .3, 1); for (let i = 0; i < 18; i++) mixIn(o, noiseHit(.03 + R() * .03, 900 + R() * 1500, 500, 500, 70), .32 + R() * 1.05, .08 + R() * .12); mixIn(o, k % 2 ? fart(.1, [[0, 180], [.1, 120]], .9) : fart(.17, [[0, 280], [.17, 560]], .1, .8), 1.53, .5); return norm(hard(o, 1.5), .97); }),
     pft: [() => { const o = arr(.3); mixIn(o, fart(.13, [[0, 240], [.13, 340]], .6, .6), 0, 1); mixIn(o, fart(.05, [[0, 330], [.05, 420]], .3, .8), .2, .5); return norm(o, .8); }],
+    // Her party: the horn that says it has started, and what is left of the mirror.
+    airhorn: [() => { const o = arr(1.55), toot = d => { const a = arr(d); for (const f of [392, 494, 587]) mixIn(a, sweep(d, [[0, f * .88], [.025, f], [d * .78, f], [d, f * .8]], [[0, 0], [.01, 1], [d * .82, .95], [d, 0]], [1, .9, .8, .65, .5, .4, .3, .22, .15]), 0, .4); return hard(a, 2.6); }; for (const [t, d] of [[0, .13], [.17, .13], [.34, .13], [.51, .9]]) mixIn(o, toot(d), t, .8); return norm(o, .75); }],
+    glass: [() => { const o = arr(1.7); mixIn(o, noiseHit(.4, 5600, 2600, 3900, 11, .6, 150), 0, 1); mixIn(o, noiseHit(.16, 2600, 1500, 1800, 26), .05, .6); for (let i = 0; i < 30; i++) { const f = 2100 + R() * 5000, t = Math.pow(R(), 1.5) * 1.15; mixIn(o, bars(f, .22 + R() * .25, [[1, 1, 15], [1.47, .5, 24]]), t, .42 * (1 - t * .6)); } return norm(o, .9); }],
     crickets: [() => { const o = arr(1.6); for (const at of [0, .5, 1]) for (let k = 0; k < 4; k++) mixIn(o, sweep(.045, 4300, [[0, 0], [.008, 1], [.045, 0]], [1, .2]), at + k * .062, .5); return norm(o, .3); }]
   };
   const hard = (a, k) => { for (let i = 0; i < a.length; i++) a[i] = Math.tanh(a[i] * k); return a; };   // turn it up until it breaks
@@ -320,6 +323,8 @@ const Sound = (() => {
     }
   }
   const speed = k => { if (M.cur) M.cur.rate = M.cur.base * k; };
+  // Which beat of the music is it now? For whoever wants to dance to it. Nothing if there is no music.
+  const beat = () => { const p = M.cur; return p && p.at && on.music && ok() ? (p.pos - (p.at - ac.currentTime) * p.rate / p.step) / (p.t.div || 2) : null; };
   const Tunes = {};
-  return { unlock, sfx, vox, talk, breathe, fit, warm, clip, crowd, clipsIn, annaIn, scream, hush, lips, said, CHANT, FITS, duck, play, stop: (s) => { fadeOut(M.cur, s); M.cur = null; M.want = null; }, speed, set, on, get puff() { return !on.breath ? 0 : vol.breath > .9 ? 2 : 1; }, Tunes, get playing() { return M.cur && M.cur.name; }, get want() { return M.want; }, get ready() { return !!ac && ac.state === 'running'; }, _: { SFX, VOX, IN, OUT, LONG, SHORT, INS, DR, GAIN, compile, note, babble, SR, midi, mixIn, norm, arr } };
+  return { unlock, sfx, vox, talk, breathe, fit, warm, clip, crowd, clipsIn, annaIn, scream, hush, lips, said, CHANT, FITS, duck, beat, play, stop: (s) => { fadeOut(M.cur, s); M.cur = null; M.want = null; }, speed, set, on, get puff() { return !on.breath ? 0 : vol.breath > .9 ? 2 : 1; }, Tunes, get playing() { return M.cur && M.cur.name; }, get want() { return M.want; }, get ready() { return !!ac && ac.state === 'running'; }, _: { SFX, VOX, IN, OUT, LONG, SHORT, INS, DR, GAIN, compile, note, babble, SR, midi, mixIn, norm, arr } };
 })();

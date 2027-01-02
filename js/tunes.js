@@ -163,6 +163,13 @@
         { i: 'choir', v: .9, n: `. . . . . | . . . . . | . . . . . | . . . . . | g4 - - - - | a#4 - - - - | a4 - - - - | g4 - - - . | . . . . . | e4 - - - - | . . . . . | f#4 - - - - | . . . . . | g#4 - - - - | g#4 - - - - | . . . . .` }],
       dr: { t: `${beat}|${beat}`, s: [none, none, none, none, soft, soft, soft, soft, beat, beat, beat, beat, beat, beat, beat, 'x.x.x.x.x.x.x.x.x.xxxxxxxxxxxx'].join('|'), y: ['x' + none.slice(1), ...Array(7).fill(none), 'x' + none.slice(1), ...Array(7).fill(none)].join('|'), F: [...Array(15).fill(none), '........................x.....'].join('|') } }; }
 
+  // What 2018 Anna dances to, in front of the mirror. Original. You can hear that.
+  T.party = { bpm: 124, div: 4, per: 16, bass: 'riff', bi: 'tuba', comp: 0, riff: '. . 0 . . . 0 . . . 0 . . 12 0 .', leads: ['kazoo', 'wah', 'trumpet'], tr: [-2, 0, 1], ch: 'Am F C G Am F C E7',
+    mel: [{ i: 'kazoo', n: `e5 . e5 . . e5 . d5 . e5 . . g5 . e5 . | c5 . c5 . . c5 . d5 . c5 . . a4 - . . | e5 . e5 . . e5 . g5 . e5 . . c5 . e5 . | d5 . d5 . . e5 . d5 . b4 . . g4 - . . | e5 . e5 . . e5 . d5 . e5 . . g5 . a5 . | a5 - - g5 . . f5 . . e5 . . c5 - . . | e5 . g5 . . g5 . e5 . g5 . . c6 - g5 . | b5 - - - g#5 - - - e5 - . e5 . e5 e5 .` },
+      { i: 'organ', v: .75, n: `. . c5 . . . c5 . . . c5 . . . c5 . | . . c5 . . . c5 . . . c5 . . . c5 . | . . e5 . . . e5 . . . e5 . . . e5 . | . . d5 . . . d5 . . . d5 . . . d5 . | . . c5 . . . c5 . . . c5 . . . c5 . | . . c5 . . . c5 . . . c5 . . . c5 . | . . e5 . . . e5 . . . e5 . . . e5 . | . . d5 . . . d5 . . . d5 . d5 . d5 .` },
+      { i: 'organ', v: .7, n: `. . a4 . . . a4 . . . a4 . . . a4 . | . . a4 . . . a4 . . . a4 . . . a4 . | . . g4 . . . g4 . . . g4 . . . g4 . | . . b4 . . . b4 . . . b4 . . . b4 . | . . a4 . . . a4 . . . a4 . . . a4 . | . . a4 . . . a4 . . . a4 . . . a4 . | . . g4 . . . g4 . . . g4 . . . g4 . | . . g#4 . . . g#4 . . . g#4 . g#4 . g#4 .` }],
+    dr: { k: 'x...x...x...x...|x...x...x...x...|x...x...x...x...|x...x...x...x...|x...x...x...x...|x...x...x...x...|x...x...x...x...|x...x...x.x.xxxx', o: '..x...x...x...x.', c: '....x.......x...', q: 'x.xxx.xxx.xxx.xx', F: '................|................|................|............X...|................|................|................|................' } };
+
   // Ode to Joy (Beethoven, 1824) with everybody on the tables
   T.victory = { bpm: 140, div: 2, per: 8, bass: 'polka', comp: 'acc', leads: ['trumpet', 'kazoo', 'la'], tr: [-2, 0, 2],
     ch: 'C C/G7 C C/G7 C C/G7 C G7/C G7/C G7/C G7/E7 Am/G7 C C/G7 C G7/C',

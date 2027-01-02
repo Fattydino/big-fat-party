@@ -1,4 +1,4 @@
-/* 2018 Anna. Enormous, furious and super hench. She eats planets, she loves Rosie and Libby, and everything is Dino's fault.
+/* 2018 Anna. Enormous, furious and super hench. She eats planets, she loves Rozi and Libby, and everything is Dino's fault.
    She is modelled out of clay (Geo.clay), once, the first time anybody needs her. From the waist up: nobody has ever seen her feet.
    Her own size: waist at 0, top of the head at about 8.5. The lair and the map make her as big as they like. */
 const Anna = (() => {
@@ -110,9 +110,9 @@ const Anna = (() => {
     const beads = ['#ff5fa8', '#ffd21f', '#38c8ff', '#7be04a', '#ffffff', '#b45cff'], bff = []; for (const [y, k] of [[-1.98, 0], [-2.28, 3]]) for (let i = 0; i < 18; i++) { const a = i / 18 * TAU; bff.push(part(sph(.1, 8, 6), beads[(i + k) % 6], { p: [cos(a) * .58, y, sin(a) * .58] })); }
     const up = merge([part(clay(UPPER, [-1.9, -3.8, -1.9], [1.9, 1.9, 1.9], .13), skin(UPPER))]); yield; const fo = part(clay(FORE, [-1.35, -3.4, -1.2], [1.35, 1, 1.2], .115), skin(FORE)); yield;
     A.arms = [1, -1].map((s, i) => {
-      const u = G(), e = G(), w = G(), swell = G(), x = G(); u.position.set(s * 3.5, 4.45, -.1); x.scale.x = s; x.add(mesh(up, skinM, true, true)); swell.add(x); u.add(swell); const ink = mesh(sticker(UPPER, 12, 12, (a, b, p, d) => { const q = a * .62 + s * .95, h = -1.32 + b * .68; p.set(sin(q) * 2.4, h, cos(q) * 2.4); d.set(-sin(q), 0, -cos(q)); }), new THREE.MeshStandardMaterial({ map: tattoo(s > 0 ? 'ROSIE' : 'LIBBY'), transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 }), false, true); swell.add(ink);
+      const u = G(), e = G(), w = G(), swell = G(), x = G(); u.position.set(s * 3.5, 4.45, -.1); x.scale.x = s; x.add(mesh(up, skinM, true, true)); swell.add(x); u.add(swell); const ink = mesh(sticker(UPPER, 12, 12, (a, b, p, d) => { const q = a * .62 + s * .95, h = -1.32 + b * .68; p.set(sin(q) * 2.4, h, cos(q) * 2.4); d.set(-sin(q), 0, -cos(q)); }), new THREE.MeshStandardMaterial({ map: tattoo(s > 0 ? 'ROZI' : 'LIBBY'), transparent: true, roughness: .5, polygonOffset: true, polygonOffsetFactor: -2 }), false, true); swell.add(ink);
       const fm = mesh(merge([fo, ...(i ? bff : spikes)]), skinM, true, true); fm.scale.x = s; e.add(fm); const hand = {}, h = G(); h.scale.x = s; h.position.y = 0; for (const k in hg) { hand[k] = mesh(hg[k], skinM); hand[k].visible = k === 'fist'; h.add(hand[k]); } w.add(h); A.body.add(u, e, w);
-      return { s, u, e, w, h, hand, swell, pose: 'fist', to: V(s * 2.7, .5, .9), at: V(s * 2.7, .5, .9), pole: V(s, .1, -.5), roll: 0, rollAt: 0, k: 7, bend: 0 };
+      return { s, u, e, w, h, hand, swell, pose: 'fist', to: V(s * 2.7, .5, .9), at: V(s * 2.7, .5, .9), pole: V(s, .1, -.5), roll: 0, rollAt: 0, flop: 0, flopAt: 0, k: 7, bend: 0 };
     });
 
     // ---- the face
@@ -144,7 +144,7 @@ const Anna = (() => {
       a.at.lerp(a.to, 1 - Math.exp(-a.k * dt)); const S = a.u.position, d = a1.copy(a.at).sub(S), far = clamp(d.length(), .9, L1 + L2 - .02); d.normalize(); const c = clamp((L1 * L1 + far * far - L2 * L2) / (2 * L1 * far), -1, 1), h = L1 * c, q = L1 * Math.sqrt(1 - c * c), p = a2.copy(a.pole).addScaledVector(d, -a.pole.dot(d)).normalize(), E = a3.copy(S).addScaledVector(d, h).addScaledVector(p, q);
       // the upper arm: -y runs to the elbow, +z (the biceps) is on the inside of the bend
       Y.copy(S).sub(E).normalize(); Z.copy(p).negate(); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z); M4.makeBasis(X, Y, Z); a.u.quaternion.setFromRotationMatrix(M4); a.e.position.copy(E);
-      const T = a.w.position.copy(S).addScaledVector(d, far); Y.copy(E).sub(T).normalize(); Z.copy(p).negate(); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z); M4.makeBasis(X, Y, Z); a.e.quaternion.setFromRotationMatrix(M4); a.w.quaternion.copy(a.e.quaternion); a.rollAt = damp(a.rollAt, a.roll, a.k, dt); a.h.rotation.y = a.rollAt; a.bend = 1 - far / (L1 + L2); const f = clamp(a.bend * 1.6) * (.5 + .5 * A.power); a.swell.scale.set(1 + f * .2, 1, 1 + f * .26); for (const k in a.hand) a.hand[k].visible = k === a.pose;
+      const T = a.w.position.copy(S).addScaledVector(d, far); Y.copy(E).sub(T).normalize(); Z.copy(p).negate(); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z); M4.makeBasis(X, Y, Z); a.e.quaternion.setFromRotationMatrix(M4); a.w.quaternion.copy(a.e.quaternion); a.rollAt = damp(a.rollAt, a.roll, a.k, dt); a.h.rotation.y = a.rollAt; a.flopAt = damp(a.flopAt, a.flop, 22, dt); a.h.rotation.x = a.flopAt; a.bend = 1 - far / (L1 + L2); const f = clamp(a.bend * 1.6) * (.5 + .5 * A.power); a.swell.scale.set(1 + f * .2, 1, 1 + f * .26); for (const k in a.hand) a.hand[k].visible = k === a.pose;
     }
     function mouth() {
       const J = F.open * JAW, yt = MY + .1 + .05 * F.open + .09 * F.grit, yb0 = MY - .06 - .2 * F.grit, yb = yb0 - J * jawed(yb0 - .12, 1), w = .66 + .1 * F.grit + .08 * F.open + F.wide * .1, yc = (yt + yb) / 2, h = Math.max(.012, (yt - yb) / 2), u = faceM.userData.u; u.uJ.value = J; u.uM.value.set(yc, w, h, F.curve);

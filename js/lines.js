@@ -45,12 +45,12 @@ const Lines = (() => {
   // 2018 Anna. She does not do talking, only shouting. The short names are the names of the recordings in js/anna-voice.js.
   const anna = {
     shout: { fault: "DINO! IT'S ALL YOUR FAULT!", coming: "YOU'RE COMING WITH ME!", again: 'YOU AGAIN?!', out: 'GET OUT OF MY LAIR!', rules: 'FIVE QUESTIONS! ALL FIVE RIGHT!' },
-    love: { rosie: 'I LOVE ROSIE!', libby: 'I LOVE LIBBY!', friends: 'FRIENDS OVER FAMILY, ANY DAY!' },
+    love: { rozi: 'I LOVE ROZI!', libby: 'I LOVE LIBBY!', friends: 'FRIENDS OVER FAMILY, ANY DAY!' },
     rude: {
-      chip: 'YOU SMELL LIKE A WET CHIP!', sandwich: "I'VE SEEN SMARTER SANDWICHES!", shirt: 'YOUR SHIRT IS CRYING FOR HELP!', button: 'EVEN YOUR BELLY BUTTON IS EMBARRASSED!', teapot: "YOU'RE AS USEFUL AS A CHOCOLATE TEAPOT!", penguin: 'YOU WADDLE LIKE A CONFUSED PENGUIN!', seagull: 'WHO DRESSED YOU? A SEAGULL?',
-      bench: 'I BENCH PRESS PEOPLE LIKE YOU FOR FUN!', birthday: "YOU'RE NOT INVITED TO MY BIRTHDAY!", lift: 'I LIFT BIGGER THINGS THAN YOU BEFORE BREAKFAST!', gravy: "YOU'VE GOT GRAVY FOR BRAINS!", knew: 'ROSIE WOULD HAVE KNOWN THAT!', clever: 'LIBBY IS TEN TIMES CLEVERER THAN YOU!', planet: "I'VE EATEN PLANETS WITH MORE PERSONALITY!", bin: 'YOU LOOK LIKE A BIN BAG FULL OF CUSTARD!', toe: 'MY LITTLE TOE COULD BEAT YOU UP!'
+      chip: 'YOU SMELL LIKE A WET CHIP!', sandwich: "I'VE SEEN SMARTER SANDWICHES!", shirt: 'YOUR SHIRT IS CRYING FOR HELP!', button: 'EVEN YOUR BELLY BUTTON IS EMBARRASSED!', teapot: "YOU'RE AS USEFUL AS A CHOCOLATE TEAPOT!", penguin: 'YOU WADDLE LIKE A CONFUSED PENGUIN!', seagull: "I'D RATHER SIT NEXT TO A SEAGULL!",
+      bench: 'I BENCH PRESS PEOPLE LIKE YOU FOR FUN!', birthday: "YOU'RE NOT INVITED TO MY BIRTHDAY!", lift: 'I LIFT BIGGER THINGS THAN YOU BEFORE BREAKFAST!', gravy: "YOU'VE GOT GRAVY FOR BRAINS!", knew: 'ROZI WOULD HAVE KNOWN THAT!', clever: 'LIBBY IS TEN TIMES CLEVERER THAN YOU!', planet: "I'VE EATEN PLANETS WITH MORE PERSONALITY!", bin: 'YOU LOOK LIKE A BIN BAG FULL OF CUSTARD!', toe: 'MY LITTLE TOE COULD BEAT YOU UP!'
     },
-    yum: { mmm: 'I LOVE MUSTARD!', chicken: 'TASTES LIKE CHICKEN!', crunchy: 'MMM. CRUNCHY!', next: "YOU'RE NEXT!", rings: 'THE MIDDLE IS THE BEST BIT!' },
+    yum: { mmm: 'I LOVE MUSTARD!', chicken: 'TASTES LIKE CHICKEN!', crunchy: 'SO CRUNCHY!', next: "YOU'RE NEXT!", rings: 'THE MIDDLE IS THE BEST BIT!' },
     // She puts it on everything. First there is always a bit of water, and then it makes a noise. ask, pong, phew and after are what you have to say about that.
     mustard: {
       all: 'I PUT MUSTARD ON EVERYTHING!', water: 'WHY IS IT ALWAYS WATER FIRST?!', was: 'THAT WAS THE MUSTARD!', more: 'THIS NEEDS MORE MUSTARD!', need: 'YOU KNOW WHAT YOU NEED? MUSTARD!',
@@ -58,8 +58,15 @@ const Lines = (() => {
       phew: ['Phew. Only water!', "Oh. It's just water!", 'Is it raining?', "That's not so bad!"], after: ["I don't even like mustard!", "It's in my ears!", 'I smell like a hot dog.', 'That bottle farted on me!', 'Has anybody got a wet wipe?', 'It went up my nose!']
     },
     cross: { lucky: 'LUCKY GUESS!', how: 'HOW DID YOU KNOW THAT?!', cheat: "YOU'RE CHEATING! I KNOW IT!", stop: 'STOP GETTING THEM RIGHT!', no: 'NOOOO!', haha: 'HA HA HA HA! WRONG!', still: "IT'S STILL... YOUR FAULT..." },
+    // In front of the mirror it is a party. The long i's are on purpose.
+    party: {
+      laugh: { hehe: 'Ahahahahaaa!', haha2: 'Ha ha ha! Ahahahahaaa!' }, song: { song: 'Oh my God, I LOVE this song!' },
+      stop: { stopit: 'Hahahaaa! Stop iiit!', stopit2: 'Stop iiit! Hahahaaa!', omg: 'Oh my God, stop iiit!', you: 'No, YOU stop iiit!', rozistop: 'Rozi! Stop iiit!', libbystop: 'Libby! Stop iiit!' }, looking: 'WHAT ARE YOU LOOKING AT?!',
+      who: ['Who is she talking to?', "There's nobody there.", 'Is this... a party?', 'Nobody said anything!', 'Who told a joke?', 'Should I leave you two alone?', 'That is just a mirror.', 'Am I invited?'],
+      nothing: ['Nothing! Nothing!', "I didn't see anything!", 'Seven years of bad luck!', 'I was looking at a planet!', 'Nice moves!', "I won't tell anyone!"]
+    },
     // What you say back. Very quietly.
-    back: ["I'm not even Dino!", "Who's Rosie?", "Who's Libby?", 'I only came for the burger!', "Please don't eat me!", 'Is there a toilet in here?', 'Can I go home now?', 'That was my favourite planet!'], dino: ['It was NOT!', 'What did I do?!', 'How is it MY fault?', 'I was asleep in 2018!', "Who's been talking?", "Please don't eat me!"]
+    back: ["I'm not even Dino!", "Who's Rozi?", "Who's Libby?", 'I only came for the burger!', "Please don't eat me!", 'Is there a toilet in here?', 'Can I go home now?', 'That was my favourite planet!'], dino: ['It was NOT!', 'What did I do?!', 'How is it MY fault?', 'I was asleep in 2018!', "Who's been talking?", "Please don't eat me!"]
   };
   const tips = ['Warming up the deep fryer', 'Loosening the belts', 'Buttering the board', 'Hiding the vegetables', 'Widening the doors', 'Counting the chins', 'Stretching the shirts', 'Defrosting the nuggets', 'Greasing the dice'];
   const names = ['Dave', 'Sue', 'Barry', 'Linda', 'Gaz', 'Tina', 'Trev', 'Pam'];
